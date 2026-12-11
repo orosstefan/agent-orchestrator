@@ -1,0 +1,9 @@
+#!/bin/bash
+# Fake Herdr for the integration tests' agent tabs: a pane is a FIFO in $FAKE_HERDR_DIR that feeds
+# the tab's stdin, so pasted text and Enter reach the fake agent as they would a terminal.
+case "$1 $2" in
+  "pane send-text") printf '%s' "$4" > "$FAKE_HERDR_DIR/$3" ;;
+  "pane send-keys") [ "$4" = Enter ] && printf '\r' > "$FAKE_HERDR_DIR/$3" ;;
+  "workspace list") echo '{"result":{"workspaces":[]}}' ;;
+  *) echo "fake herdr: unsupported $*" >&2; exit 2 ;;
+esac

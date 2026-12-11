@@ -1,0 +1,78 @@
+#!/bin/bash
+# A UI run's shared browser and its viewer.
+#
+#   or-viewer            start them once; running it again only checks
+#   or-viewer input on   let the person watching click and type in the browser
+#   or-viewer input off  view-only again: x11vnc drops their keyboard and mouse
+#
+#   Xvfb :99          the virtual display
+#   chromium          on that display, DevTools on 127.0.0.1:9222 for the builder's Playwright CLI
+#   x11vnc            shows the display on 127.0.0.1:5900, view-only until `input on`
+#   websockify        serves noVNC and bridges its WebSocket to x11vnc on :6080, the one port the
+#                     runner proxies to the person watching
+#
+# The runner turns input on while the run waits for the person at a preview, and off when a
+# builder turn starts, so they never share the mouse. The project's own ports, the VNC port, and
+# DevTools stay inside the sandbox.
+set -euo pipefail
+export DISPLAY=:99
+logs=/workspace/logs/viewer
+mkdir -p "$logs"
+
+if [ "${1:-}" = input ]; then
+  case "${2:-}" in
+    on) setting=noviewonly ;;
+    off) setting=viewonly ;;
+    *) echo "usage: or-viewer input on|off" >&2; exit 2 ;;
+  esac
+  # -R and -Q share one X property, so each waits for x11vnc to answer (-sync) before the next.
+  want="$([ "$setting" = viewonly ] && echo 1 || echo 0)"
+  # x11vnc can refuse remote control while it is still starting; the loop tries again, so a
+  # refusal must not end the script under set -e.
+  for _ in $(seq 1 10); do
+    x11vnc -sync -display :99 -R "$setting" >/dev/null 2>&1 || true
+    [ "$(x11vnc -sync -display :99 -Q viewonly 2>/dev/null | tail -n 1)" = "ans=viewonly:$want" ] && exit 0
+    sleep 0.5
+  done
+  echo "or-viewer: x11vnc did not switch input $2." | tee -a "$logs/input.log" >&2
+  exit 1
+fi
+
+running() { pgrep -u "$(id -u)" -f "$1" >/dev/null; }
+detach() { # log, command…
+  local log="$1"
+  shift
+  setsid nohup "$@" >>"$logs/$log.log" 2>&1 </dev/null &
+}
+wait_for() { # what, test command…
+  local what="$1"
+  shift
+  for _ in $(seq 1 100); do "$@" >/dev/null 2>&1 && return 0; sleep 0.1; done
+  echo "or-viewer: $what did not start. See $logs/." >&2
+  exit 1
+}
+listening() { curl -s -o /dev/null "http://127.0.0.1:$1/"; }
+
+running '^Xvfb :99' || detach xvfb Xvfb :99 -screen 0 1440x900x24 -nolisten tcp
+wait_for "the display" test -S /tmp/.X11-unix/X99
+
+running 'chromium.*--remote-debugging-port=9222' || detach chromium chromium \
+  --no-sandbox --disable-dev-shm-usage --no-first-run --no-default-browser-check \
+  --disable-gpu --password-store=basic --test-type \
+  --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 \
+  --user-data-dir=/workspace/browser --window-position=0,0 --window-size=1440,900 \
+  about:blank
+wait_for "Chromium" curl -sf http://127.0.0.1:9222/json/version
+
+# Started without -viewonly, which would also lock its remote control, and made view-only
+# before websockify lets anyone connect.
+if ! running '^x11vnc'; then
+  detach x11vnc x11vnc -display :99 -shared -forever -nopw -localhost -rfbport 5900 -noxdamage -quiet
+  wait_for "x11vnc" bash -c 'exec 3<>/dev/tcp/127.0.0.1/5900'
+  "$0" input off
+fi
+
+running 'websockify.*6080' || detach websockify websockify --web /usr/share/novnc 0.0.0.0:6080 127.0.0.1:5900
+wait_for "websockify" listening 6080
+
+echo "or-viewer: browser on :99, DevTools at http://127.0.0.1:9222, viewer on :6080"

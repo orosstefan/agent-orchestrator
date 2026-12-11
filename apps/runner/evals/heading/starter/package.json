@@ -1,0 +1,8 @@
+{
+  "name": "todo-preview-eval",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.mjs",
+    "check": "node --test"
+  }
+}

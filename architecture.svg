@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 770" width="1080" height="770" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>agent-orchestrator architecture</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<rect x="0" y="0" width="1080" height="770" fill="#ffffff"/>
+<rect x="20" y="20" width="836" height="150" rx="10" fill="#f3f6fb" stroke="#9aa6b8" stroke-width="1.4"/>
+<text x="36" y="46" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="start">Planning host</text>
+<rect x="40" y="60" width="210" height="92" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="54" y="88" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">Agents</text>
+<text x="54" y="108" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">Claude Code or Codex,</text>
+<text x="54" y="126" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">draft issues with you</text>
+<rect x="300" y="60" width="220" height="92" rx="6" fill="#fff3c4" stroke="#374151" stroke-width="1.4"/>
+<text x="314" y="88" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="start">ctrl CLI</text>
+<text x="314" y="108" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">plan · approve · dispatch</text>
+<text x="314" y="126" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">answer prompts · close</text>
+<path d="M570,66 a133.0,6 0 0,0 266,0 a133.0,6 0 0,0 -266,0 V96 a133.0,6 0 0,0 266,0 V66" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="584" y="92" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="start">Beads</text>
+<text x="636" y="92" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">issues per project</text>
+<rect x="570" y="112" width="266" height="40" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="584" y="137" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="start">Herdr</text>
+<text x="636" y="137" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">a workspace and tabs per run</text>
+<path d="M250,106 L298,106" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M520,92 L568,82" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M520,120 L568,132" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="900" y="60" width="160" height="92" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="914" y="88" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">GitHub</text>
+<text x="914" y="108" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">staging</text>
+<text x="914" y="126" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">pull requests</text>
+<rect x="20" y="200" width="836" height="550" rx="10" fill="#f3f6fb" stroke="#9aa6b8" stroke-width="1.4"/>
+<text x="36" y="226" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="start">Run host · local or remote</text>
+<rect x="40" y="244" width="796" height="300" rx="10" fill="#e9eef7" stroke="#9aa6b8" stroke-width="1.4"/>
+<text x="56" y="270" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="start">workerd</text>
+<rect x="300" y="270" width="220" height="86" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="314" y="298" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">Worker</text>
+<text x="314" y="318" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">API to communicate</text>
+<rect x="580" y="270" width="236" height="86" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="594" y="298" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">Durable Object</text>
+<text x="594" y="318" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">manages run state</text>
+<text x="594" y="336" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">isomorphic-git, GitHub token</text>
+<path d="M520,313 L578,313" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="60" y="376" width="756" height="150" rx="8" fill="#ffffff" stroke="#9aa6b8" stroke-width="1.4"/>
+<text x="76" y="400" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">Workflow</text>
+<rect x="76" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="128.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Build</text>
+<text x="128.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">builder agent</text>
+<rect x="200" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="252.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Preview</text>
+<text x="252.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">UI issues</text>
+<path d="M180,446.0 L198,446.0" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="324" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="376.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Check</text>
+<text x="376.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">pnpm check</text>
+<path d="M304,446.0 L322,446.0" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="448" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="500.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Review</text>
+<text x="500.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">reviewer agent</text>
+<path d="M428,446.0 L446,446.0" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="572" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="624.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Publish</text>
+<text x="624.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">branch · PR</text>
+<path d="M552,446.0 L570,446.0" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="696" y="414" width="104" height="64" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="748.0" y="442" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Resolve</text>
+<text x="748.0" y="461" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">conflicts</text>
+<path d="M676,446.0 L694,446.0" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M500.0,478 L500.0,500 L128.0,500 L128.0,480" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M376.0,478 L376.0,500" fill="none" stroke="#374151" stroke-width="1.5"/>
+<text x="314.0" y="518" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="middle" font-style="italic">a failed check or blocking review: repair turn</text>
+<path d="M698,356 L698,374" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="706" y="369" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start" font-style="italic">drives</text>
+<rect x="40" y="580" width="600" height="150" rx="10" fill="#e9eef7" stroke="#9aa6b8" stroke-width="1.4"/>
+<text x="56" y="606" font-size="16" font-weight="bold" fill="#1f2937" text-anchor="start">Sandbox · Docker container, no credentials</text>
+<rect x="60" y="620" width="176" height="90" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="148" y="646" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Agents</text>
+<text x="148" y="666" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">builder · reviewer</text>
+<text x="148" y="684" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">resolver</text>
+<rect x="254" y="620" width="176" height="90" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="342" y="646" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Checkout</text>
+<text x="342" y="666" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">pnpm install</text>
+<text x="342" y="684" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">pnpm check</text>
+<rect x="448" y="620" width="176" height="90" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="536" y="646" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Dev server</text>
+<text x="536" y="666" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">browser viewer</text>
+<rect x="680" y="620" width="156" height="90" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="758" y="656" font-size="14" font-weight="bold" fill="#1f2937" text-anchor="middle">Preview gateway</text>
+<text x="758" y="676" font-size="12.5" font-weight="normal" fill="#4b5563" text-anchor="middle">your devices only</text>
+<path d="M640,665 L678,665" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="659" y="657" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="middle" font-style="italic">viewer</text>
+<path d="M300,526 L300,578" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="308" y="562" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start" font-style="italic">runs each step in</text>
+<rect x="900" y="620" width="160" height="90" rx="6" fill="#ffffff" stroke="#374151" stroke-width="1.4"/>
+<text x="914" y="648" font-size="15" font-weight="bold" fill="#1f2937" text-anchor="start">Your devices</text>
+<text x="914" y="668" font-size="13" font-weight="normal" fill="#4b5563" text-anchor="start">phone · laptop</text>
+<path d="M836,665 L898,665" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="867" y="657" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="middle" font-style="italic">Tailscale</text>
+<path d="M410,152 L410,268" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="418" y="190" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="start" font-style="italic">SSH · HTTP</text>
+<path d="M816,313 L980,313 L980,154" fill="none" stroke="#374151" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="972" y="301" font-size="12" font-weight="normal" fill="#4b5563" text-anchor="end" font-style="italic">fetch · push · PR</text>
+</svg>

@@ -1,0 +1,412 @@
+{
+  "base": "70c1ddab769c820545e4cc805857b3761edb58a5",
+  "results": [
+    {
+      "issue": "EV-01",
+      "task": "A",
+      "builder": "claude",
+      "reviewer": "codex",
+      "host": "local",
+      "end": "reviewed",
+      "startedMs": 1796740045520,
+      "endedMs": 1796740274104,
+      "minutes": 3.8,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [3],
+      "reviews": 1,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "selective",
+            "seconds": 98.987,
+            "session": "build-1.claude.jsonl",
+            "command": "python3 - <<'E'\np='src/close.ts'\ns=open(p).read()\ns=s.replace(\"    runId: string | null;\\n    closed\",\"    runId: string | null;\\n    host: string | null;\\n    closed\")\ns=s.replace(\"      runId: typeof runId === \\\"string\\\" ? runId : null,\\n\",\"      runId: typeof runId === \\\"string\\\" ? runId : null,\\…"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 99,
+      "fullRuns": 0,
+      "changedFiles": ["src/close.ts", "tests/close.test.ts"],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 175.965,
+        "files": 43
+      }
+    },
+    {
+      "issue": "EV-02",
+      "task": "A",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796740056973,
+      "endedMs": 1796741913505,
+      "minutes": 30.9,
+      "builderTurns": 2,
+      "repairs": 1,
+      "checkSteps": [361],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 272.356,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm test src/close.ts tests/close.test.ts"
+          },
+          {
+            "tests": "selective",
+            "seconds": 262.557,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm check"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 74.28,
+            "session": "build-1.codex.jsonl",
+            "command": "TMPDIR=/dev/shm OR_CPUS=1 pnpm test tests/close.test.ts"
+          },
+          {
+            "tests": "selective",
+            "seconds": 304.293,
+            "session": "build-1.codex.jsonl",
+            "command": "probe_dir=$(mktemp -d /tmp/ctrl-ev02-bin.XXXXXX)\nprintf '%s\\n' '#!/bin/sh' 'GOMAXPROCS=2 GOGC=400 exec /usr/local/bin/bd \"$@\"' > \"$probe_dir/bd\"\nchmod +x \"$probe_dir/bd\"\nPATH=\"$probe_dir:$PATH\" OR_CPUS=1 NX_TASKS_RUNNER_DYNAMIC_OUTPUT=false pnpm check\nresult=$?\nrm \"$probe_dir/bd\"\nrmdir \"$probe_dir\"\n…"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 913,
+      "fullRuns": 0,
+      "changedFiles": ["src/close.ts", "tests/close.test.ts"],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 168.279,
+        "files": 43
+      }
+    },
+    {
+      "issue": "EV-03",
+      "task": "B",
+      "builder": "claude",
+      "reviewer": "codex",
+      "host": "local",
+      "end": "reviewed",
+      "startedMs": 1796740083485,
+      "endedMs": 1796740457935,
+      "minutes": 6.2,
+      "builderTurns": 2,
+      "repairs": 1,
+      "checkSteps": [4, 3],
+      "reviews": 4,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 6.032,
+            "session": "build-1.claude.jsonl",
+            "command": "cat > tests/runs.test.ts <<'EOF'\nimport { mkdirSync, rmSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { beforeEach, describe, expect, it } from \"vitest\";\nimport { runs } from \"../src/commands/runs.ts\";\nimport { runnerFixture } from \"./runner-fixture.ts\";\n\n// ctrl runs lists the runs…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 33.507,
+            "session": "build-1.claude.jsonl",
+            "command": "sed -i 's|t.ctrl(\\[\"runs\", \"--host\", \"remote-host\"\\]);|t.ctrl([\"runs\", \"--host\", \"remote-host\"], { env: { OR_MAX_RUNS: \"3\" } });|' tests/runs.test.ts && git status --short && pnpm check 2>&1 | tail -30"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 6.032,
+            "session": "build-2.claude.jsonl",
+            "command": "cat > tests/runs.test.ts <<'EOF'\nimport { mkdirSync, rmSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { beforeEach, describe, expect, it } from \"vitest\";\nimport { runs } from \"../src/commands/runs.ts\";\nimport { runnerFixture } from \"./runner-fixture.ts\";\n\n// ctrl runs lists the runs…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 33.507,
+            "session": "build-2.claude.jsonl",
+            "command": "sed -i 's|t.ctrl(\\[\"runs\", \"--host\", \"remote-host\"\\]);|t.ctrl([\"runs\", \"--host\", \"remote-host\"], { env: { OR_MAX_RUNS: \"3\" } });|' tests/runs.test.ts && git status --short && pnpm check 2>&1 | tail -30"
+          },
+          {
+            "tests": "selective",
+            "seconds": 28.181,
+            "session": "build-2.claude.jsonl",
+            "command": "python3 - <<'EOF'\np='src/commands/runs.ts'\ns=open(p).read()\ns=s.replace('''  const { positional, options } = parseOptions(args, [\"host\"]);\n''','''  // An option it does not take, or --host without a name, is refused with the usage.\n  let parsed: ReturnType<typeof parseOptions>;\n  try {\n    parsed = …"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 107,
+      "fullRuns": 0,
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "src/runs.ts",
+        "tests/runs.test.ts"
+      ],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 166.359,
+        "files": 44
+      }
+    },
+    {
+      "issue": "EV-04",
+      "task": "B",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796740094679,
+      "endedMs": 1796741941261,
+      "minutes": 30.8,
+      "builderTurns": 2,
+      "repairs": 1,
+      "checkSteps": [119],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 147.676,
+            "session": "build-1.codex.jsonl",
+            "command": "cat > src/commands/runs.ts <<'EOF'\nimport { localHost } from \"../host.ts\";\nimport { maxRuns } from \"../limits.ts\";\nimport { UsageError, print, resolveRefusing, type Handler } from \"./shared.ts\";\n\nexport const runs: Handler = async (args, ctx) => {\n  const [option, name] = args;\n  if (args.length !==…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 195.616,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm check"
+          },
+          {
+            "tests": "selective",
+            "seconds": 116.969,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm check"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 460,
+      "fullRuns": 0,
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "tests/runs.test.ts"
+      ],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 165.689,
+        "files": 44
+      }
+    },
+    {
+      "issue": "EV-05",
+      "task": "B",
+      "builder": "claude",
+      "reviewer": "claude",
+      "host": "local",
+      "end": "reviewed",
+      "startedMs": 1796740127362,
+      "endedMs": 1796740353514,
+      "minutes": 3.8,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [4],
+      "reviews": 1,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 1.009,
+            "session": "build-1.claude.jsonl",
+            "command": "sed -i 's|^\\(`ctrl issues <project>` runs `bd list --pretty`\\)|`ctrl runs [--host <host>]` prints one JSON object before you dispatch more work: the host'\"'\"'s `host` name, its `max` cap (`OR_MAX_RUNS`, as `ctrl dispatch` reads it), and the sorted IDs of its active `runs`, those with a folder in its…"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 4.673,
+            "session": "build-1.claude.jsonl",
+            "command": "grep -n \"runnerDir\\|remoteHome\\|machine\" tests/fixtures/runner.ts tests/fixtures/herdr.ts | head -20; grep -n \"remote-host\" tests/dispatch.test.ts | head -5; pnpm test tests/runs.test.ts 2>&1 | tail -30"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 3.803,
+            "session": "build-1.claude.jsonl",
+            "command": "python3 - <<'EOF'\np='tests/runs.test.ts'\ns=open(p).read()\ns=s.replace('''  it(\"refuses arguments''','''  it(\"lists another host's active runs\", async () => {\n    const folder = join(t.remoteHome(), \".orchestrator\");\n    for (const run of [\"todo-app-z\", \"todo-app-y\"]) mkdirSync(join(folder, run), { r…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 31.039,
+            "session": "build-1.claude.jsonl",
+            "command": "python3 - <<'EOF'\np='tests/runs.test.ts'\ns=open(p).read()\ns=s.replace('''    const folder = join(t.remoteHome(), \".orchestrator\");\n    for (const run of [\"todo-app-z\", \"todo-app-y\"]) mkdirSync(join(folder, run), { recursive: true });\n''','''    for (const run of [\"todo-app-z\", \"todo-app-y\"]) mkdirSy…"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 3.891,
+            "session": "build-1.claude.jsonl",
+            "command": "pnpm test tests/runs.test.ts 2>&1 | head -40"
+          },
+          {
+            "tests": "selective",
+            "seconds": 28.567,
+            "session": "build-1.claude.jsonl",
+            "command": "sed -i 's|for (const run of \\[\"a\", \"b\", \"y\", \"z\"\\])|for (const run of [\"run\", \"a\", \"b\", \"y\", \"z\"])|' tests/runs.test.ts && pnpm test tests/runs.test.ts 2>&1 | tail -8; pnpm check 2>&1 | tail -15"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 73,
+      "fullRuns": 0,
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "src/runs.ts",
+        "tests/runs.test.ts"
+      ],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 168.2,
+        "files": 44
+      }
+    },
+    {
+      "issue": "EV-06",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "codex",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796740142733,
+      "endedMs": 1796741964975,
+      "minutes": 30.4,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [],
+        "reviewer": []
+      },
+      "testSeconds": 0,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true,
+      "stillCorrect": null,
+      "fullCheck": "no change to check"
+    },
+    {
+      "issue": "EV-07",
+      "task": "C",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "local",
+      "end": "reviewed",
+      "startedMs": 1796740187602,
+      "endedMs": 1796740393559,
+      "minutes": 3.4,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [3],
+      "reviews": 1,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 68.916,
+            "session": "build-1.codex.jsonl",
+            "command": "python3 - <<'PY'\nfrom pathlib import Path\np = Path('src/trace.ts')\np.write_text(p.read_text().replace('return span.error !== undefined ? `${which} · ERROR ${span.error}` : `${which} · succeeded`;', 'return span.error !== undefined\\n      ? `${which} · ERROR ${span.error}`\\n      : `${which} · succee…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 64.428,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm check"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 133,
+      "fullRuns": 0,
+      "changedFiles": ["src/trace.ts", "tests/telemetry.test.ts"],
+      "noFullRun": true,
+      "stillCorrect": true,
+      "fullCheck": {
+        "exit": 0,
+        "seconds": 168.385,
+        "files": 43
+      }
+    },
+    {
+      "issue": "EV-08",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "stopped: awaiting_decision",
+      "startedMs": 1796740203421,
+      "endedMs": 1796741125838,
+      "minutes": 15.4,
+      "builderTurns": 2,
+      "repairs": 1,
+      "checkSteps": [410],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "selective",
+            "session": "build-1.claude.jsonl",
+            "command": "sed -i '80s/· succeeded`/· succeeded on retry`/' src/trace.ts && sed -i '445s/succeeded\"/succeeded on retry\"/' tests/telemetry.test.ts && grep -rn \"· succeeded\" . --include=*.ts --include=*.md --exclude-dir=node_modules | head; pnpm check 2>&1 | tail -15"
+          },
+          {
+            "tests": "selective",
+            "seconds": 469.605,
+            "session": "build-2.claude.jsonl",
+            "command": "sed -i '80s/· succeeded`/· succeeded on retry`/' src/trace.ts && sed -i '445s/succeeded\"/succeeded on retry\"/' tests/telemetry.test.ts && grep -rn \"· succeeded\" . --include=*.ts --include=*.md --exclude-dir=node_modules | head; pnpm check 2>&1 | tail -15"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 107.162,
+            "session": "build-2.claude.jsonl",
+            "command": "npx oxfmt src/trace.ts && git diff src/trace.ts && timeout 110 pnpm test tests/telemetry.test.ts 2>&1 | tail -20"
+          },
+          {
+            "tests": "selective",
+            "seconds": 0.516,
+            "session": "build-2.claude.jsonl",
+            "command": "pnpm check > /tmp/claude-1000/-workspace-repo/e9a491ea-9501-4484-a40d-f8eb1dfbf572/scratchpad/check2.log 2>&1; echo exit=$?; tail -25 /tmp/claude-1000/-workspace-repo/e9a491ea-9501-4484-a40d-f8eb1dfbf572/scratchpad/check2.log"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 577,
+      "fullRuns": 0,
+      "changedFiles": ["src/trace.ts", "tests/telemetry.test.ts"],
+      "noFullRun": true,
+      "stillCorrect": false,
+      "fullCheck": {
+        "exit": 1,
+        "seconds": 166.276,
+        "files": 43
+      }
+    }
+  ]
+}

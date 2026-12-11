@@ -1,0 +1,13 @@
+{
+  "name": "todo-eval",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && node --test test/",
+    "dev": "node src/server.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,13 @@
+diff --git a/packages/run-protocol/src/contract.ts b/packages/run-protocol/src/contract.ts
+index dee97d6..c621efb 100644
+--- a/packages/run-protocol/src/contract.ts
++++ b/packages/run-protocol/src/contract.ts
+@@ -47,7 +47,7 @@ export type Submission = Job & { bundle: string };
+ // the Workflow instance ID, the Durable Object name, and the preview host name, so it keeps to
+ // lowercase letters, digits, and hyphens.
+ export const runIdFor = (project: string, issue: string, fingerprint: string) =>
+-  `${project}-${issue}-${fingerprint.slice(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
++  `${project}-${issue}-${fingerprint.substring(0, 8)}`.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+ 
+ // The PR's title: the issue's title after its ID.
+ export const pullRequestTitle = (job: Pick<Job, "issue" | "title">) =>

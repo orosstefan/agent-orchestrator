@@ -1,0 +1,13 @@
+diff --git a/tests/fixtures/remote-host.ts b/tests/fixtures/remote-host.ts
+index 2456805..58b988c 100644
+--- a/tests/fixtures/remote-host.ts
++++ b/tests/fixtures/remote-host.ts
+@@ -21,7 +21,7 @@ export const remoteHost = <W extends Needs>(w: W) => {
+     fakeTool(
+       t.bin,
+       "ssh",
+-      `[ -n "\${FAKE_SSH_DOWN:-}" ] && { echo "Permission denied (publickey)" >&2; exit 255; }; cmd="\${@: -1}"; HOME=${home} exec bash -c "$cmd"`,
++      `[ -n "\${FAKE_SSH_DOWN:-}" ] && { echo "Permission denied (publickey)" >&2; exit 255; }; cmd="\${@: -1}"; HOME=${home} FAKE_SSH=1 exec bash -c "$cmd"`,
+     );
+   });
+ 

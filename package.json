@@ -1,0 +1,29 @@
+{
+  "name": "orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "ctrl": "src/cli.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "check": "if [ -n \"$NX_BASE\" ]; then nx affected -t check; else nx run-many -t check; fi",
+    "test": "node src/cli.ts test"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@orchestrator/mux": "workspace:*",
+    "@orchestrator/run-protocol": "workspace:*",
+    "@types/node": "26.6.11",
+    "nx": "24.1.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "^26.13.1"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

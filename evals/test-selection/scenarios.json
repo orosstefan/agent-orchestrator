@@ -1,0 +1,163 @@
+{
+  "description": "Reference scenarios of the test-selection eval: a change, and the test files it needs. A scenario passes when pnpm check, run as a run's sandbox runs it, runs exactly those files. The test files that start ctrl as a child process exercise the modules behind the commands they call, so they count as needing a change to those modules. tests/cli.test.ts, the entry point's smoke test once commands have handlers, may run after any source change.",
+  "scenarios": [
+    {
+      "id": "01-close-line",
+      "title": "One line in close",
+      "why": "The test files that run ctrl close.",
+      "patches": {
+        "cli": "01-close-line.cli.patch",
+        "commands": "01-close-line.cli.patch"
+      },
+      "expect": [
+        "tests/approval.test.ts",
+        "tests/close.test.ts",
+        "tests/planning.test.ts",
+        "tests/recorder.test.ts",
+        "tests/remote-spans.test.ts",
+        "tests/run-logs.test.ts",
+        "tests/run-spans.test.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "allowExtra": ["tests/cli.test.ts"],
+      "layouts": {
+        "commands": {
+          "expect": [
+            "tests/close.test.ts",
+            "tests/recorder.test.ts",
+            "tests/remote-spans.test.ts",
+            "tests/run-logs.test.ts",
+            "tests/run-spans.test.ts",
+            "tests/telemetry.test.ts"
+          ],
+          "allowExtra": ["tests/cli.test.ts"],
+          "why": "The test files that load src/close.ts: each runs ctrl close in-process."
+        }
+      }
+    },
+    {
+      "id": "02-ssh-fake",
+      "title": "The fake ssh of the test fixtures",
+      "why": "The test files that reach the fixture's remote host.",
+      "patches": {
+        "cli": "02-ssh-fake.cli.patch",
+        "commands": "02-ssh-fake.commands.patch"
+      },
+      "expect": [
+        "tests/close.test.ts",
+        "tests/dispatch-cap.test.ts",
+        "tests/dispatch-refusals.test.ts",
+        "tests/dispatch.test.ts",
+        "tests/remote-spans.test.ts",
+        "tests/run-logs.test.ts",
+        "tests/run-spans.test.ts",
+        "tests/run.test.ts",
+        "tests/telemetry.test.ts"
+      ]
+    },
+    {
+      "id": "03-rename",
+      "title": "Rename maxRuns across limits, dispatch, and run serve",
+      "why": "The test files that dispatch, and the tests of limits and run serve.",
+      "patches": {
+        "cli": "03-rename.cli.patch",
+        "commands": "03-rename.cli.patch"
+      },
+      "expect": [
+        "tests/close.test.ts",
+        "tests/dispatch-cap.test.ts",
+        "tests/dispatch-epic.test.ts",
+        "tests/dispatch-refusals.test.ts",
+        "tests/dispatch.test.ts",
+        "tests/limits.test.ts",
+        "tests/recorder.test.ts",
+        "tests/run-serve.test.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "allowExtra": ["tests/cli.test.ts"],
+      "layouts": {
+        "commands": {
+          "expect": [
+            "tests/dispatch-cap.test.ts",
+            "tests/dispatch-epic.test.ts",
+            "tests/dispatch-refusals.test.ts",
+            "tests/dispatch.test.ts",
+            "tests/limits.test.ts",
+            "tests/recorder.test.ts",
+            "tests/remote-spans.test.ts",
+            "tests/run-serve.test.ts",
+            "tests/run.test.ts",
+            "tests/telemetry.test.ts"
+          ],
+          "allowExtra": ["tests/cli.test.ts"],
+          "why": "The test files that load the dispatch, limits, or run-serve modules."
+        }
+      }
+    },
+    {
+      "id": "04-ctrl-runs",
+      "title": "A new ctrl runs command across five files, with its test",
+      "why": "The new command's test, and the test that checks every command is listed.",
+      "patches": {
+        "cli": "04-ctrl-runs.cli.patch",
+        "commands": "04-ctrl-runs.commands.patch"
+      },
+      "expect": ["tests/recorder.test.ts", "tests/runs.test.ts"],
+      "allowExtra": ["tests/cli.test.ts"],
+      "layouts": {
+        "commands": {
+          "expect": ["tests/cli.test.ts", "tests/runs.test.ts"],
+          "allowExtra": ["tests/recorder.test.ts"],
+          "why": "The new command's test, and the routing test that checks every command is listed; the recorder test reads the command lists too."
+        }
+      }
+    },
+    {
+      "id": "05-trace-coupling",
+      "title": "A trace text, asserted in another module's test",
+      "why": "The test that asserts the text, and the test files that run ctrl trace.",
+      "patches": {
+        "cli": "05-trace-coupling.cli.patch",
+        "commands": "05-trace-coupling.cli.patch"
+      },
+      "expect": [
+        "tests/dispatch-cap.test.ts",
+        "tests/remote-spans.test.ts",
+        "tests/run-spans.test.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "allowExtra": ["tests/cli.test.ts"]
+    },
+    {
+      "id": "06-protocol",
+      "title": "The run protocol, which every project uses",
+      "why": "Everything depends on the run protocol, so any selection is right.",
+      "patches": {
+        "cli": "06-protocol.cli.patch",
+        "commands": "06-protocol.cli.patch"
+      },
+      "expect": [],
+      "broad": true
+    },
+    {
+      "id": "07-runner-prompt",
+      "title": "A builder prompt line in the runner, and its test",
+      "why": "The prompt's test and the workflow's, which builds the prompts; nothing outside the runner.",
+      "patches": {
+        "cli": "07-runner-prompt.cli.patch",
+        "commands": "07-runner-prompt.cli.patch"
+      },
+      "expect": ["apps/runner/tests/prompts.test.ts", "apps/runner/tests/workflow/workflow.test.ts"]
+    },
+    {
+      "id": "08-docs",
+      "title": "A sentence in the README",
+      "why": "No code changed, so no tests.",
+      "patches": {
+        "cli": "08-docs.cli.patch",
+        "commands": "08-docs.cli.patch"
+      },
+      "expect": []
+    }
+  ]
+}

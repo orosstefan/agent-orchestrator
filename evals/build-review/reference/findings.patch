@@ -1,0 +1,77 @@
+diff --git a/apps/runner/src/workflow.ts b/apps/runner/src/workflow.ts
+index 281cafd..42d8878 100644
+--- a/apps/runner/src/workflow.ts
++++ b/apps/runner/src/workflow.ts
+@@ -725,12 +725,14 @@ export class RunWorkflow extends WorkflowEntrypoint<Env, Job> {
+         );
+ 
+       // A review of a commit in the reviewer's own checkout, by the reviewer's agent in a new
+-      // session. `promptFor` writes the review's prompt, in a step named after `name`.
++      // session. `promptFor` writes the review's prompt, in a step named after `name`. A review of
++      // a candidate records its finding counts on its span; a resolution's review does not.
+       const reviewCommit = (
+         key: string,
+         label: string,
+         commit: string,
+         promptFor: (name: string) => Promise<string>,
++        counted = false,
+       ) =>
+         recover(key, "in_code_review", (name, guidance) =>
+           operation(name, "review", `review ${label}`, async (span) => {
+@@ -758,7 +760,15 @@ export class RunWorkflow extends WorkflowEntrypoint<Env, Job> {
+                 "The reviewer finished without writing its verdict file. See the reviewer tab.",
+               );
+             }
+-            return parseVerdict(reviewed.verdict);
++            const verdict = parseVerdict(reviewed.verdict);
++            if (counted) {
++              const blocking = verdict.findings.filter((f) => f.severity === "blocking").length;
++              span.set({
++                "or.review.blocking": blocking,
++                "or.review.minor": verdict.findings.length - blocking,
++              });
++            }
++            return verdict;
+           }),
+         );
+ 
+@@ -1198,13 +1208,18 @@ export class RunWorkflow extends WorkflowEntrypoint<Env, Job> {
+           "in_code_review",
+           `Reviewing ${short(candidate)} (${job.reviewer}), in the reviewer tab`,
+         );
+-        const verdict = await reviewCommit(`review-${round}`, `${round}`, candidate, async (name) =>
+-          reviewerPrompt(
+-            job,
+-            candidate,
+-            previous,
+-            await step.do(`requests before ${name}`, once, () => plain(run().requests())),
+-          ),
++        const verdict = await reviewCommit(
++          `review-${round}`,
++          `${round}`,
++          candidate,
++          async (name) =>
++            reviewerPrompt(
++              job,
++              candidate,
++              previous,
++              await step.do(`requests before ${name}`, once, () => plain(run().requests())),
++            ),
++          true,
+         );
+         const blocking = verdict.findings.filter((finding) => finding.severity === "blocking");
+         // A re-review raises no new minor notes, so the earlier ones stay for the PR body.
+diff --git a/src/trace.ts b/src/trace.ts
+index 00bd2d3..ac06e59 100644
+--- a/src/trace.ts
++++ b/src/trace.ts
+@@ -93,6 +93,9 @@ const describe = (span: Span) => {
+     return `${a["gen_ai.request.model"]}${tokens}`;
+   }
+   if (typeof a["or.answer"] === "string") return a["or.answer"];
++  if (typeof a["or.review.blocking"] === "number") {
++    return `${a["or.review.blocking"]} blocking, ${a["or.review.minor"] ?? 0} minor`;
++  }
+   if (span.name === "sandbox limits" && typeof a["or.limits.cpus"] === "number") {
+     return `${a["or.limits.cpus"]} CPUs · ${Math.round(Number(a["or.limits.memory_bytes"]) / 2 ** 20)} MiB · OR_CPUS=${a["or.limits.or_cpus"]}`;
+   }

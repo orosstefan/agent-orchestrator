@@ -1,0 +1,98 @@
+diff --git a/src/dispatch.ts b/src/dispatch.ts
+index 7e0c55b..8b62c3d 100644
+--- a/src/dispatch.ts
++++ b/src/dispatch.ts
+@@ -19,7 +19,7 @@ import { runFolder } from "./run-host.ts";
+ import { run, runBuffer } from "./process.ts";
+ import { pickRuntime, runnerToken, type Runtime } from "./runtime.ts";
+ import { readTrace, traced } from "./telemetry.ts";
+-import { maxRuns } from "./limits.ts";
++import { maxActiveRuns } from "./limits.ts";
+ import { bd, ensureRunStatuses, resolveProject, type Project } from "./projects.ts";
+ 
+ // The runner's commands come from the project's package.json scripts: `check` to verify and
+@@ -122,7 +122,8 @@ const tabCommand = (
+   const dir = `OR_RUNNER_DIR=${quote(host.runnerDir)} `;
+   // The cap that admitted the run sizes its sandbox, whatever the host's own environment says.
+   // The workerd tab also names the run's project, whose development keys it gives the sandbox.
+-  const cap = tab === "workerd" ? `OR_MAX_RUNS=${maxRuns(env)} OR_PROJECT=${quote(project)} ` : "";
++  const cap =
++    tab === "workerd" ? `OR_MAX_RUNS=${maxActiveRuns(env)} OR_PROJECT=${quote(project)} ` : "";
+   if (tab === "workerd" && env.CTRL_RUNNER_SERVE) {
+     return `${dir}${cap}${env.CTRL_RUNNER_SERVE} ${quote(runId)}`;
+   }
+@@ -316,7 +317,7 @@ const dispatchIssueOf = async (
+   // the runs the host itself holds, whichever machine dispatched them, other than the run this
+   // dispatch continues: its folder, left by a failed start, is not a second run. An earlier run of
+   // a changed issue keeps its place until ctrl close.
+-  const cap = maxRuns(env);
++  const cap = maxActiveRuns(env);
+   const continued = runIdFor(projectName, issueId, fingerprint(issue));
+   const active = (await options.host.activeRuns()).filter((id) => id !== continued);
+   if (active.length >= cap) {
+diff --git a/src/limits.ts b/src/limits.ts
+index 0758d98..285de99 100644
+--- a/src/limits.ts
++++ b/src/limits.ts
+@@ -5,7 +5,7 @@ import { run, runAsync } from "./process.ts";
+ export const defaultMaxRuns = 3;
+ 
+ // OR_MAX_RUNS: a positive integer, 3 when unset.
+-export const maxRuns = (env: NodeJS.ProcessEnv): number => {
++export const maxActiveRuns = (env: NodeJS.ProcessEnv): number => {
+   const value = env.OR_MAX_RUNS?.trim();
+   if (!value) return defaultMaxRuns;
+   if (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+diff --git a/src/run-serve.ts b/src/run-serve.ts
+index edc54e2..39d7087 100644
+--- a/src/run-serve.ts
++++ b/src/run-serve.ts
+@@ -17,7 +17,7 @@ import {
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+ import type { Attributes } from "@orchestrator/run-protocol";
+-import { applyLimits, dockerResources, limitsFor, maxRuns, type Limits } from "./limits.ts";
++import { applyLimits, dockerResources, limitsFor, maxActiveRuns, type Limits } from "./limits.ts";
+ import { run as runCommand, runAsync } from "./process.ts";
+ import { runFolder, runnerDirFor, secretsFileFor, workerdConfig } from "./run-host.ts";
+ import { recordedCommit } from "./runtime.ts";
+@@ -119,7 +119,7 @@ const workOutLimits = (
+ ) => {
+   const startMs = Date.now();
+   try {
+-    return limitsFor(dockerResources(env), maxRuns(env));
++    return limitsFor(dockerResources(env), maxActiveRuns(env));
+   } catch (error) {
+     write(
+       `[serve] could not work out the sandbox's limits; the run goes on without: ${(error as Error).message}\n`,
+diff --git a/tests/limits.test.ts b/tests/limits.test.ts
+index 2728539..211f5de 100644
+--- a/tests/limits.test.ts
++++ b/tests/limits.test.ts
+@@ -3,20 +3,22 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { activeRunIds } from "../src/run-host.ts";
+ import { describe, expect, it } from "vitest";
+-import { defaultMaxRuns, limitsFor, maxRuns, updateArgs } from "../src/limits.ts";
++import { defaultMaxRuns, limitsFor, maxActiveRuns, updateArgs } from "../src/limits.ts";
+ 
+ const GiB = 2 ** 30;
+ 
+ describe("the host's cap", () => {
+   it("is OR_MAX_RUNS, 3 when unset", () => {
+-    expect(maxRuns({})).toBe(defaultMaxRuns);
++    expect(maxActiveRuns({})).toBe(defaultMaxRuns);
+     expect(defaultMaxRuns).toBe(3);
+-    expect(maxRuns({ OR_MAX_RUNS: " 2 " })).toBe(2);
++    expect(maxActiveRuns({ OR_MAX_RUNS: " 2 " })).toBe(2);
+   });
+ 
+   it("must be a positive integer", () => {
+     for (const bad of ["0", "-1", "1.5", "two", "3x"]) {
+-      expect(() => maxRuns({ OR_MAX_RUNS: bad })).toThrow("OR_MAX_RUNS must be a positive integer");
++      expect(() => maxActiveRuns({ OR_MAX_RUNS: bad })).toThrow(
++        "OR_MAX_RUNS must be a positive integer",
++      );
+     }
+   });
+ });

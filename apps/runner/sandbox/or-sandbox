@@ -1,0 +1,3 @@
+#!/bin/sh
+# The runner's tool inside the sandbox (src/main.ts), run by the image's Node.
+exec node /opt/or-sandbox/src/main.ts "$@"

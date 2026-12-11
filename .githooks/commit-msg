@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+if [ ! -x ./node_modules/.bin/commitlint ]; then
+  printf '%s\n' 'Run pnpm install --frozen-lockfile to install the commit message checker.' >&2
+  exit 1
+fi
+
+exec ./node_modules/.bin/commitlint --config .commitlintrc.json --edit "$1"

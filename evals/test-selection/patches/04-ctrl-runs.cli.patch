@@ -1,0 +1,107 @@
+diff --git a/README.md b/README.md
+index 51d2414..7d7f5c0 100644
+--- a/README.md
++++ b/README.md
+@@ -79,6 +79,8 @@ ctrl draft draft.json
+ ctrl issues reading-list
+ ```
+ 
++`ctrl runs [--host <host>]` lists the runs a host keeps active and its `OR_MAX_RUNS` cap.
++
+ `ctrl issues <project>` runs `bd list --pretty` in the project's workspace. Add `--watch` for a live list. For details and blockers, run `bd show <id>` and `bd dep tree <id>` from the project's repository.
+ 
+ `ctrl draft -` reads the same JSON from standard input. Issues are numbered per project from its Beads prefix, such as `TD-01`, `TD-02`, after the highest number in the store; an epic's children are `TD-03.1`, `TD-03.2`. A successful save returns the project, issue ID, `open` status, and acceptance checklist as JSON. The issue remains pending approval. An unknown project or a project without an initialized store is rejected before anything is written. A `preview` adds the `ui` label. `references` adds context to the brief, and `priority` takes an integer from 0 to 4.
+diff --git a/src/cli.ts b/src/cli.ts
+index 7b27930..4153148 100755
+--- a/src/cli.ts
++++ b/src/cli.ts
+@@ -52,6 +52,7 @@ import {
+   type RunHost,
+ } from "./host.ts";
+ import { serveRun, type SpanRecorder } from "./run-serve.ts";
++import { listRuns } from "./runs.ts";
+ import { servePreviews } from "./preview-gateway.ts";
+ import { followLog, openShell, runAgent } from "./sandbox-tabs.ts";
+ import { allProjectSecrets, listSecrets, setSecret } from "./secrets.ts";
+@@ -69,6 +70,7 @@ const usage = `Usage:
+                             builds the Worker, then runs alone, never from the cache; it needs
+                             Docker. --name runs only the tests whose name matches.
+   ctrl projects             List the projects, their workspaces, and the project roots searched.
++  ctrl runs [--host <host>] List the runs the host keeps active, and its OR_MAX_RUNS cap.
+   ctrl projects add <folder> --prefix <PREFIX>
+                             Create the Beads store of a git repository directly inside a project
+                             root, with that issue prefix and no Dolt remote. Review its commit.
+@@ -334,6 +336,13 @@ const main = async (args: string[]): Promise<number> => {
+       options.name,
+     );
+   }
++  if (command === "runs") {
++    const { positional, options } = parseOptions(args.slice(1), ["host"]);
++    if (positional.length !== 0) throw new Error(usage);
++    const host = resolveRefusing(options.host ?? localHost);
++    console.log(JSON.stringify(await listRuns(host, process.env)));
++    return 0;
++  }
+   if (command === "projects" && args.length === 1) {
+     console.log(JSON.stringify(listProjects(process.env)));
+     return 0;
+diff --git a/src/commands.ts b/src/commands.ts
+index 0c45220..27638e0 100644
+--- a/src/commands.ts
++++ b/src/commands.ts
+@@ -24,6 +24,7 @@ export const otherCommands = [
+   "check",
+   "test",
+   "projects",
++  "runs",
+   "secrets",
+   "host",
+   "trace",
+diff --git a/src/runs.ts b/src/runs.ts
+new file mode 100644
+index 0000000..e056a39
+--- /dev/null
++++ b/src/runs.ts
+@@ -0,0 +1,9 @@
++// `ctrl runs`: the runs a host keeps active, from dispatch until ctrl close, with its cap.
++import type { RunHost } from "./host.ts";
++import { maxRuns } from "./limits.ts";
++
++export const listRuns = async (host: RunHost, env: NodeJS.ProcessEnv) => ({
++  host: host.name,
++  max: maxRuns(env),
++  runs: (await host.activeRuns()).toSorted(),
++});
+diff --git a/tests/runs.test.ts b/tests/runs.test.ts
+new file mode 100644
+index 0000000..8eb3f31
+--- /dev/null
++++ b/tests/runs.test.ts
+@@ -0,0 +1,27 @@
++import { mkdirSync, rmSync } from "node:fs";
++import { join } from "node:path";
++import { beforeEach, describe, expect, it } from "vitest";
++import { runnerFixture } from "./runner-fixture.ts";
++
++// ctrl runs lists the runs a host keeps active, with the host's cap.
++describe("ctrl runs", { timeout: 60_000 }, () => {
++  const t = runnerFixture();
++  beforeEach(() => rmSync(join(t.runnerDir, "todo-app-run"), { recursive: true, force: true }));
++
++  it("lists this machine's active runs in order, with the cap", async () => {
++    for (const run of ["todo-app-b", "todo-app-a"]) mkdirSync(join(t.runnerDir, run));
++    const result = await t.ctrl(["runs"], { env: { OR_MAX_RUNS: "4" } });
++    expect(result.status, result.stderr).toBe(0);
++    expect(JSON.parse(result.stdout)).toEqual({
++      host: "local",
++      max: 4,
++      runs: ["todo-app-a", "todo-app-b"],
++    });
++  });
++
++  it("refuses arguments it does not take", async () => {
++    const result = await t.ctrl(["runs", "extra"]);
++    expect(result.status).not.toBe(0);
++    expect(result.stderr).toContain("Usage:");
++  });
++});

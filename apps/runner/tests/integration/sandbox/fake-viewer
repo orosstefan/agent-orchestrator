@@ -1,0 +1,17 @@
+#!/bin/bash
+# Fake or-viewer for the runner's integration tests: the real one's port and noVNC transport
+# without a browser. websockify serves /workspace/screen, which the fake builder fills with what
+# "the browser shows", on :6080, and bridges WebSockets to an echo server standing in for x11vnc.
+set -euo pipefail
+mkdir -p /workspace/screen /workspace/logs/viewer
+# `or-viewer input on|off` records the setting for the tests to read.
+if [ "${1:-}" = input ]; then echo "$2" > /workspace/viewer-input; exit 0; fi
+echo "fake noVNC" > /workspace/screen/vnc.html
+pgrep -f 'socat TCP-LISTEN:5900' >/dev/null \
+  || setsid nohup socat TCP-LISTEN:5900,bind=127.0.0.1,fork,reuseaddr EXEC:cat >/dev/null 2>&1 </dev/null &
+pgrep -f 'websockify.*6080' >/dev/null \
+  || setsid nohup websockify --web /workspace/screen 0.0.0.0:6080 127.0.0.1:5900 \
+    >>/workspace/logs/viewer/websockify.log 2>&1 </dev/null &
+for _ in $(seq 1 100); do curl -s -o /dev/null http://127.0.0.1:6080/vnc.html && exit 0; sleep 0.1; done
+echo "fake or-viewer: websockify did not start" >&2
+exit 1

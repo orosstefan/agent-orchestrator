@@ -1,0 +1,13 @@
+diff --git a/tests/runner-fixture.ts b/tests/runner-fixture.ts
+index c260880..06f6728 100644
+--- a/tests/runner-fixture.ts
++++ b/tests/runner-fixture.ts
+@@ -228,7 +228,7 @@ export const runnerFixture = () => {
+     fakeTool(
+       bin,
+       "ssh",
+-      `[ -n "\${FAKE_SSH_DOWN:-}" ] && { echo "Permission denied (publickey)" >&2; exit 255; }; cmd="\${@: -1}"; HOME=${remoteHome} exec bash -c "$cmd"`,
++      `[ -n "\${FAKE_SSH_DOWN:-}" ] && { echo "Permission denied (publickey)" >&2; exit 255; }; cmd="\${@: -1}"; HOME=${remoteHome} FAKE_SSH=1 exec bash -c "$cmd"`,
+     );
+     fakeTool(bin, "docker", '[ -n "${DOCKER_DOWN:-}" ] && [ "$1" = info ] && exit 1; exit 0');
+     // nix build links a runtime package whose ctrl is this checkout's, and records the access

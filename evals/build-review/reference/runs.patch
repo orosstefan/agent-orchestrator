@@ -1,0 +1,88 @@
+diff --git a/README.md b/README.md
+index 51d2414..e5f9ace 100644
+--- a/README.md
++++ b/README.md
+@@ -185,6 +185,8 @@ The runner runs the project's `package.json` scripts as they are: `pnpm install`
+ 
+ `OR_MAX_RUNS` (a positive integer, default 3) is the most runs one host keeps active; a run is active from `ctrl dispatch` until `ctrl close` removes it. `ctrl dispatch` counts the host's active runs, in every project, and starts nothing past the cap. An epic's children start up to the cap, and the rest are listed under `waiting` with the reason, such as `the host is running 3 runs (OR_MAX_RUNS)`. A single issue past the cap is refused with the same reason and the active run IDs. Nothing queues or waits in the background: close a run, or raise the cap, and dispatch again.
+ 
++`ctrl runs [--host <host>]` shows where there is room: it prints, as one JSON line, the host's name, its cap, and its active runs in run-ID order, each with the status its runner answers to `GET /runs/<run id>`, or `unreachable` when the runner does not answer within 5 seconds. Without `--host` it lists this machine, `local`; another host is read over SSH as `ctrl dispatch` reaches it, and one that cannot be reached is an error naming it.
++
+ Each sandbox gets an equal share of the Docker VM, from `docker info`. When the run's sandbox container starts, its `workerd` tab (`ctrl run serve`) runs `docker update --cpus <C> --memory <M> --memory-swap <M>` on it, where C is the VM's CPU count divided by `OR_MAX_RUNS` (at least 1, one decimal) and M is the VM's memory divided by `OR_MAX_RUNS`; `docker inspect` shows them. A failure to apply them is shown in the tab and recorded in the run's trace, and the run goes on. The sandbox also gets `OR_CPUS`, C rounded down (at least 1), and its tools stay within it: Nx runs at most `OR_CPUS` tasks at once (`NX_PARALLEL`), and each vitest run uses at most `OR_CPUS` workers, so a limited sandbox does not overload itself. `ctrl trace` shows a `sandbox limits` span with the CPUs and memory applied, and a dispatch the cap held back with its reason.
+ 
+ #### Live browser previews
+diff --git a/src/commands.ts b/src/commands.ts
+index 0c45220..f39cabc 100644
+--- a/src/commands.ts
++++ b/src/commands.ts
+@@ -26,6 +26,7 @@ export const otherCommands = [
+   "projects",
+   "secrets",
+   "host",
++  "runs",
+   "trace",
+   "logs",
+   "preview",
+diff --git a/src/commands/index.ts b/src/commands/index.ts
+index f4351fd..857a3ad 100644
+--- a/src/commands/index.ts
++++ b/src/commands/index.ts
+@@ -19,6 +19,7 @@ export const commands: Record<string, () => Promise<Handler>> = {
+   secrets: load(() => import("./secrets.ts"), "secrets"),
+   host: load(() => import("./host.ts"), "host"),
+   dispatch: load(() => import("./dispatch.ts"), "dispatch"),
++  runs: load(() => import("./runs.ts"), "runs"),
+   close: load(() => import("./close.ts"), "close"),
+   trace: load(() => import("./trace.ts"), "trace"),
+   logs: load(() => import("./logs.ts"), "logs"),
+diff --git a/src/commands/runs.ts b/src/commands/runs.ts
+new file mode 100644
+index 0000000..180865f
+--- /dev/null
++++ b/src/commands/runs.ts
+@@ -0,0 +1,31 @@
++// ctrl runs: a host's active runs, each with the status its runner answers, and the host's cap.
++import { localHost } from "../host.ts";
++import { maxRuns } from "../limits.ts";
++import { UsageError, parseOptions, print, resolveRefusing, type Handler } from "./shared.ts";
++
++// How long a run's runner has to answer before it shows as unreachable.
++const answerMs = 5000;
++
++export const runs: Handler = async (args, ctx) => {
++  const { positional, options } = parseOptions(args, ["host"], []);
++  if (positional.length !== 0) throw new UsageError();
++  const host = resolveRefusing(options.host ?? localHost, ctx.env);
++  const ids = await host.activeRuns();
++  const statuses = await Promise.all(
++    ids.map(async (runId) => {
++      try {
++        const answer = await host.call(runId, "GET", `/runs/${runId}`, undefined, answerMs);
++        const status = answer.body.status;
++        return answer.status === 200 && typeof status === "string" ? status : "unreachable";
++      } catch {
++        return "unreachable";
++      }
++    }),
++  );
++  print(ctx, {
++    host: host.name,
++    max: maxRuns(ctx.env),
++    runs: ids.map((runId, i) => ({ runId, status: statuses[i] })),
++  });
++  return 0;
++};
+diff --git a/src/commands/usage.ts b/src/commands/usage.ts
+index 53a7fe6..9223753 100644
+--- a/src/commands/usage.ts
++++ b/src/commands/usage.ts
+@@ -21,6 +21,9 @@ export const usage = `Usage:
+                             approves without asking, once the person approved the read-back.
+   ctrl issues <project> [--watch]
+                             List the project's issues with bd list --pretty.
++  ctrl runs [--host <host>]  List a host's active runs, each with the status its runner answers
++                            (unreachable when it does not), and the host's OR_MAX_RUNS cap, as
++                            JSON. Without --host it lists this machine, local.
+   ctrl dispatch <project> <issue-id> [--host <host>] [--builder claude|codex] [--reviewer claude|codex]
+                   [--resolver claude|codex] [--repairs <0-10>] [--base <commit>] [--no-publish]
+                             Run an approved, ready issue from staging in its own Herdr workspace.

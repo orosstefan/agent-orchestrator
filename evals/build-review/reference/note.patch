@@ -1,0 +1,166 @@
+diff --git a/README.md b/README.md
+index 51d2414..491da17 100644
+--- a/README.md
++++ b/README.md
+@@ -167,7 +167,7 @@ Save the sample to one project with `ctrl draft` and confirm with `ctrl issues <
+ A host is this machine, or a saved Herdr machine from `herdr machine list` reached over SSH, such as `remote-host`. A host needs no orchestrator checkout: every `ctrl` step on it runs the `ctrl` of the runtime the run was dispatched with, linked in the run's folder. As `herdr --machine` forwards a command to the Herdr on that machine, `ctrl` forwards to `ctrl` there, from the run's runtime: `ctrl run follow`, `ctrl run answer`, `ctrl run ask`, and `ctrl secrets` run there whole. Dispatch and close keep the Beads and Git work on this machine, and do what the run needs on its host with `ctrl host call|wait|stop`, each printing one JSON object. On this machine `ctrl` reaches a run's runner on its socket itself, with no shell scripts or `curl`. `ctrl host check [<host>]` (this machine when omitted) reports whether a host can run a runner, and `ctrl dispatch` runs it first, refusing a host that fails and creating nothing. It checks that SSH reaches the host without prompts (another host only), Nix is installed, Docker answers, a Herdr server runs with the same major and minor version as this machine's, the runner folder's `secrets.enc.env` decrypts and holds `GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, and `CODEX_AUTH_JSON`, and at least 20 GB are free in the runner folder. It prints the results as JSON, and lists every failure with its fix on stderr and exits non-zero.
+ 
+ ```sh
+-ctrl dispatch todo-app TD-03 [--host remote-host] [--builder codex] [--reviewer claude] [--resolver codex] [--repairs 3] [--base <commit>] [--no-publish]
++ctrl dispatch todo-app TD-03 [--host remote-host] [--builder codex] [--reviewer claude] [--resolver codex] [--repairs 3] [--base <commit>] [--no-publish] [--note <text>]
+ ctrl run answer <run id> retry Use the date helper. [--host remote-host]   # answers the run's open prompt
+ ctrl run ask <run id> Resolve the conflict with staging. [--host remote-host] # a request for the builder at the PR prompt
+ ctrl close todo-app TD-03               # after the PR merges: closes the issue and stops its run
+@@ -175,7 +175,7 @@ ctrl close todo-app TD-03 --keep-open   # stops the run and reopens the issue fo
+ ctrl close todo-app TD-03 --force       # closes a merged issue whose runner cannot start, without verifying
+ ```
+ 
+-`ctrl dispatch` takes an approved, ready issue, or an epic, whose ready children it dispatches while listing the others with the reason they wait. It fetches the project's `staging` from GitHub with the runner's token and sends the runner a git bundle of it, so your local `staging` does not matter. `--base <commit>` starts the run from a commit of the project's own repository instead, with nothing fetched, and `--no-publish` ends it in the `reviewed` status once its review passes, with nothing pushed and no PR: `ctrl close` then removes it without checking for a merge. Evals use both. A child of an epic goes with its epic's brief, which the builder and reviewer get after the issue's own; a child whose epic changed since approval waits for `ctrl approve` of the epic. It sets the issue to `building` with `run_id` and `run_host` in its metadata. Then it opens a Herdr workspace named `[<issue ID>] <short title>`, such as `[TD-05] Add the todo list heading`, with the tabs `run`, `builder`, `reviewer`, `resolver`, `checks`, `dev`, `shell`, and `workerd`. It records the workspace ID so cleanup can find it after renaming. The `workerd` tab runs `ctrl run serve <run id>`: it builds the Worker and the sandbox image from the orchestrator's `main` as GitHub has it, never from the orchestrator folder's branch or edits, then runs the run's workerd in the foreground with the runner's secrets. A run executes on the flake's `runtime` package: the orchestrator at one commit with its dependencies installed, the Worker built, and a `ctrl` whose `PATH` has Node, pnpm, Git, Herdr, sops, and age. It never enters the dev shell. `ctrl dispatch` picks the commit on this machine: the commit of `main` on GitHub and the nixpkgs revision locked in its `flake.lock`. It sends both to the host, which prepares the runtime before any tab opens, with one fixed command that needs only Nix, the runner folder's `secrets.enc.env`, and the age key (`SOPS_AGE_KEY_FILE`, default `~/.config/sops/age/keys.txt`): sops from that nixpkgs revision decrypts `GITHUB_TOKEN`, and `nix build github:<owner>/<repo>/<commit>#runtime` builds the package with that token in Nix's `access-tokens` setting, linked from the run's folder as `runtime`. Nix builds each commit once per host and shares it between runs; the link keeps it from garbage collection until `ctrl close` removes the run's folder. This machine does the same for itself. The commit is recorded in the run's folder (`release`). Every tab, the runner, and every `ctrl host` verb runs that runtime's `ctrl`, so a restarted tab keeps the run's runtime even after `main` moved, and the workspace opens in the project's folder so Herdr shows the project's branch. The package's pnpm dependencies have a fixed hash in `flake.nix`: after a lockfile change, `ctrl check` fails with the hash to put there. Orchestrator PRs target `staging`; promote `staging` to `main` after `ctrl check --all` passes, and runs dispatched after that use the new runner. Running it again after a crash picks the run up where it was. `ctrl close` stops that workerd by the process ID it recorded and removes the run's folder. `ctrl dispatch` waits for that runner, then submits the job. The `builder`, `reviewer`, and `resolver` tabs show the agents themselves: `ctrl run agent <run id> builder|reviewer|resolver` runs the interactive Claude Code or Codex in the sandbox (`or-agent`, through `docker exec -it`), signed in with the subscription logins (`CLAUDE_CODE_OAUTH_TOKEN` and Codex's `auth.json`), never an API key. The `checks` and `dev` tabs follow the sandbox's logs with `ctrl run logs`, and the `shell` tab opens a shell in its checkout with `ctrl run shell`. The first builder turn starts the CLI with its prompt; later builder turns are pasted into the same session, and each review starts a new reviewer session. Claude Code's `Stop` hook and Codex's `notify` tell the run that a turn is done; a CLI exit in the middle of a turn opens the recovery prompt. You can watch and type to either agent at any time. A turn waits until its tab is open. The `run` tab runs `ctrl run follow <run id>` and prints each step. When the run waits for you, the runner stores a prompt with the answers it takes, and the tab asks for one of them: `approve` at a UI preview, `retry <guidance>`, `accept`, or `abandon` when the run needs a decision, `resolve` at the PR prompt when the PR conflicts with `staging`, `retry [guidance]` when an operation paused, and `finish` where the run can finish, which only prints the `ctrl close` command: no run tab closes an issue. The runner checks every answer against the open prompt, so an answer to a prompt the run has moved past is refused; `ctrl run answer` answers from anywhere else. `accept` moves on as it is: past a failed check to the review, or past a blocking review to the PR; it is offered only where it applies, and the tab says what it and `abandon` do. `abandon` ends an unpublished run; after the PR opened, it discards the round and resets the sandbox to the published revision. Each round (the first build, each retry, and each round of changes after the PR opened) gives the builder up to `--repairs` repair turns (default 3, from 0 to 10) for failed checks and blocking reviews together, one shared budget; after the last one the run stops at the decision gate, and `--repairs 0` stops at the first failure. The run tab shows `repair <n> of <budget>`. A blocking review sends every finding to the builder, minor ones too, and the next review gets the previous findings to check against, so it does not grade the whole change again.
++`ctrl dispatch` takes an approved, ready issue, or an epic, whose ready children it dispatches while listing the others with the reason they wait. It fetches the project's `staging` from GitHub with the runner's token and sends the runner a git bundle of it, so your local `staging` does not matter. `--base <commit>` starts the run from a commit of the project's own repository instead, with nothing fetched, and `--no-publish` ends it in the `reviewed` status once its review passes, with nothing pushed and no PR: `ctrl close` then removes it without checking for a merge. Evals use both. `--note <text>` carries a note of up to 200 characters, trimmed, to the PR body, where it follows the acceptance criteria under `## Note`; a longer one is refused. A child of an epic goes with its epic's brief, which the builder and reviewer get after the issue's own; a child whose epic changed since approval waits for `ctrl approve` of the epic. It sets the issue to `building` with `run_id` and `run_host` in its metadata. Then it opens a Herdr workspace named `[<issue ID>] <short title>`, such as `[TD-05] Add the todo list heading`, with the tabs `run`, `builder`, `reviewer`, `resolver`, `checks`, `dev`, `shell`, and `workerd`. It records the workspace ID so cleanup can find it after renaming. The `workerd` tab runs `ctrl run serve <run id>`: it builds the Worker and the sandbox image from the orchestrator's `main` as GitHub has it, never from the orchestrator folder's branch or edits, then runs the run's workerd in the foreground with the runner's secrets. A run executes on the flake's `runtime` package: the orchestrator at one commit with its dependencies installed, the Worker built, and a `ctrl` whose `PATH` has Node, pnpm, Git, Herdr, sops, and age. It never enters the dev shell. `ctrl dispatch` picks the commit on this machine: the commit of `main` on GitHub and the nixpkgs revision locked in its `flake.lock`. It sends both to the host, which prepares the runtime before any tab opens, with one fixed command that needs only Nix, the runner folder's `secrets.enc.env`, and the age key (`SOPS_AGE_KEY_FILE`, default `~/.config/sops/age/keys.txt`): sops from that nixpkgs revision decrypts `GITHUB_TOKEN`, and `nix build github:<owner>/<repo>/<commit>#runtime` builds the package with that token in Nix's `access-tokens` setting, linked from the run's folder as `runtime`. Nix builds each commit once per host and shares it between runs; the link keeps it from garbage collection until `ctrl close` removes the run's folder. This machine does the same for itself. The commit is recorded in the run's folder (`release`). Every tab, the runner, and every `ctrl host` verb runs that runtime's `ctrl`, so a restarted tab keeps the run's runtime even after `main` moved, and the workspace opens in the project's folder so Herdr shows the project's branch. The package's pnpm dependencies have a fixed hash in `flake.nix`: after a lockfile change, `ctrl check` fails with the hash to put there. Orchestrator PRs target `staging`; promote `staging` to `main` after `ctrl check --all` passes, and runs dispatched after that use the new runner. Running it again after a crash picks the run up where it was. `ctrl close` stops that workerd by the process ID it recorded and removes the run's folder. `ctrl dispatch` waits for that runner, then submits the job. The `builder`, `reviewer`, and `resolver` tabs show the agents themselves: `ctrl run agent <run id> builder|reviewer|resolver` runs the interactive Claude Code or Codex in the sandbox (`or-agent`, through `docker exec -it`), signed in with the subscription logins (`CLAUDE_CODE_OAUTH_TOKEN` and Codex's `auth.json`), never an API key. The `checks` and `dev` tabs follow the sandbox's logs with `ctrl run logs`, and the `shell` tab opens a shell in its checkout with `ctrl run shell`. The first builder turn starts the CLI with its prompt; later builder turns are pasted into the same session, and each review starts a new reviewer session. Claude Code's `Stop` hook and Codex's `notify` tell the run that a turn is done; a CLI exit in the middle of a turn opens the recovery prompt. You can watch and type to either agent at any time. A turn waits until its tab is open. The `run` tab runs `ctrl run follow <run id>` and prints each step. When the run waits for you, the runner stores a prompt with the answers it takes, and the tab asks for one of them: `approve` at a UI preview, `retry <guidance>`, `accept`, or `abandon` when the run needs a decision, `resolve` at the PR prompt when the PR conflicts with `staging`, `retry [guidance]` when an operation paused, and `finish` where the run can finish, which only prints the `ctrl close` command: no run tab closes an issue. The runner checks every answer against the open prompt, so an answer to a prompt the run has moved past is refused; `ctrl run answer` answers from anywhere else. `accept` moves on as it is: past a failed check to the review, or past a blocking review to the PR; it is offered only where it applies, and the tab says what it and `abandon` do. `abandon` ends an unpublished run; after the PR opened, it discards the round and resets the sandbox to the published revision. Each round (the first build, each retry, and each round of changes after the PR opened) gives the builder up to `--repairs` repair turns (default 3, from 0 to 10) for failed checks and blocking reviews together, one shared budget; after the last one the run stops at the decision gate, and `--repairs 0` stops at the first failure. The run tab shows `repair <n> of <budget>`. A blocking review sends every finding to the builder, minor ones too, and the next review gets the previous findings to check against, so it does not grade the whole change again.
+ 
+ Conflicts with `staging` go through the resolver, never the builder. After every publish the runner asks GitHub whether the PR is mergeable, waiting while GitHub computes it; on a conflict it starts at once, with no answer. While the PR is open, the watch reads the same state with its merge check (every 15 ticks): on a conflict the run tab prints `PR #<n> now conflicts with staging. Answer resolve to resolve it.`, the PR prompt offers `resolve`, and nothing happens until you answer it. The resolution is the same either way. The runner fetches `staging` as GitHub has it, with its token, and merges it into the run's branch in the sandbox without committing; a clean merge it commits itself. Otherwise the resolver (`--resolver claude|codex`, default `claude`, in a fresh session in the `resolver` tab) gets one turn limited to the conflicted files, with no commit, merge, rebase, or push. The runner commits the resolution, runs the project's check, and has the reviewer judge it as a conflict resolution only: both sides against the result, lost changes and edits beyond the conflicts. Leftover conflict markers, a failed check, or a blocking review send the resolver repair turns, within the same `--repairs` limit, then to a decision gate with `retry <guidance>` and `abandon`; abandon resets the sandbox to the last published commit and returns to the PR prompt. On success the runner pushes the commit to the same PR and records it in the PR body's step list. It never merges the PR. Turns you type in the builder tab during a resolution are handled after it.
+ 
+diff --git a/apps/runner/src/prompts.ts b/apps/runner/src/prompts.ts
+index 881839c..f0d5497 100644
+--- a/apps/runner/src/prompts.ts
++++ b/apps/runner/src/prompts.ts
+@@ -278,6 +278,7 @@ export const pullRequestBody = (
+     "",
+     job.acceptance.trim().replace(/^(\s*[-*] )\[ \]/gm, "$1[x]") || "(none given)",
+     "",
++    ...(job.note ? ["## Note", "", redact(job.note, secrets), ""] : []),
+     "## Steps",
+     "",
+     stepsStart,
+diff --git a/packages/run-protocol/src/contract.ts b/packages/run-protocol/src/contract.ts
+index dee97d6..4e9a226 100644
+--- a/packages/run-protocol/src/contract.ts
++++ b/packages/run-protocol/src/contract.ts
+@@ -36,8 +36,12 @@ export type Job = {
+   // False ends the run as reviewed where it would publish: nothing is pushed and no PR opens.
+   // Absent means true.
+   publish?: boolean;
++  // The person's note for the PR's reviewer, trimmed, at most noteLimit characters.
++  note?: string;
+ };
+ 
++export const noteLimit = 200;
++
+ export type EpicBrief = { issue: string; title: string; description: string; acceptance: string };
+ 
+ // The job as submitted: the job plus a base64 git bundle that contains the base commit.
+@@ -119,6 +123,13 @@ export const parseSubmission = (value: unknown): { job: Job; bundle: string } =>
+       acceptance: text(candidate.acceptance, "epic.acceptance", false) ?? "",
+     };
+   }
++  if (raw.note !== undefined && typeof raw.note !== "string") {
++    throw new Error("job.note must be a string");
++  }
++  const note = (raw.note as string | undefined)?.trim();
++  if (note && note.length > noteLimit) {
++    throw new Error(`job.note must be at most ${noteLimit} characters`);
++  }
+   if (!Number.isInteger(raw.runNumber) || (raw.runNumber as number) < 1) {
+     throw new Error("job.runNumber must be a positive whole number");
+   }
+@@ -143,6 +154,7 @@ export const parseSubmission = (value: unknown): { job: Job; bundle: string } =>
+     resolver: (raw.resolver as Agent | undefined) ?? "claude",
+     repairs: repairs as number,
+     ...(raw.publish === false ? { publish: false } : {}),
++    ...(note ? { note } : {}),
+   };
+   return { job, bundle: text(raw.bundle, "bundle")! };
+ };
+diff --git a/src/commands/dispatch.ts b/src/commands/dispatch.ts
+index f313518..411a379 100644
+--- a/src/commands/dispatch.ts
++++ b/src/commands/dispatch.ts
+@@ -1,5 +1,5 @@
+ // ctrl dispatch: start an approved issue's run on a host.
+-import { dispatch as dispatchIssue, parseAgent, parseRepairs } from "../dispatch.ts";
++import { dispatch as dispatchIssue, parseAgent, parseNote, parseRepairs } from "../dispatch.ts";
+ import { localHost } from "../host.ts";
+ import {
+   UsageError,
+@@ -13,7 +13,7 @@ import {
+ export const dispatch: Handler = async (args, ctx) => {
+   const { positional, options } = parseOptions(
+     args,
+-    ["host", "builder", "reviewer", "resolver", "repairs", "base"],
++    ["host", "builder", "reviewer", "resolver", "repairs", "base", "note"],
+     ["no-publish"],
+   );
+   if (positional.length !== 2) throw new UsageError(1);
+@@ -30,6 +30,7 @@ export const dispatch: Handler = async (args, ctx) => {
+         repairs: parseRepairs(options.repairs),
+         base: options.base,
+         publish: options["no-publish"] ? false : undefined,
++        note: parseNote(options.note),
+       };
+       print(ctx, await dispatchIssue(project, issue, dispatchOptions, ctx.env));
+       return 0;
+diff --git a/src/commands/usage.ts b/src/commands/usage.ts
+index 53a7fe6..2ea2a38 100644
+--- a/src/commands/usage.ts
++++ b/src/commands/usage.ts
+@@ -23,11 +23,13 @@ export const usage = `Usage:
+                             List the project's issues with bd list --pretty.
+   ctrl dispatch <project> <issue-id> [--host <host>] [--builder claude|codex] [--reviewer claude|codex]
+                   [--resolver claude|codex] [--repairs <0-10>] [--base <commit>] [--no-publish]
++                  [--note <text>]
+                             Run an approved, ready issue from staging in its own Herdr workspace.
+                             --base starts it from a commit of the project's own repository
+                             instead, without fetching staging. --no-publish ends it as reviewed
+                             once its review passes: nothing is pushed and no PR opens; ctrl close
+-                            removes it.
++                            removes it. --note adds a note of up to 200 characters to the
++                            PR body, under the acceptance criteria.
+                             --repairs sets the repair turns for failed checks and, separately,
+                             for blocking reviews, per round (default 3; 0 always stops at the gate).
+                             A host keeps at most OR_MAX_RUNS runs active (default 3, from dispatch
+diff --git a/src/dispatch.ts b/src/dispatch.ts
+index 7e0c55b..2a8b3f5 100644
+--- a/src/dispatch.ts
++++ b/src/dispatch.ts
+@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import {
++  noteLimit,
+   agents,
+   runIdFor,
+   stagingBranch,
+@@ -94,6 +95,8 @@ export type DispatchOptions = {
+   base?: string;
+   // False ends the run as reviewed where it would publish: no push, no PR.
+   publish?: boolean;
++  // A note for the PR's reviewer, carried in the job to the PR body.
++  note?: string;
+ };
+ 
+ const tabs = [
+@@ -384,6 +387,7 @@ const dispatchIssueOf = async (
+     resolver: options.resolver ?? "claude",
+     repairs: options.repairs ?? defaultRepairs,
+     ...(options.publish === false ? { publish: false } : {}),
++    ...(options.note ? { note: options.note } : {}),
+     bundle: bundle.toString("base64"),
+   };
+   const runId = submission.runId;
+@@ -469,6 +473,16 @@ const dispatchIssueOf = async (
+ 
+ export const defaultRepairs = 3;
+ 
++// The --note text, trimmed; none when blank. Longer than the protocol takes is refused here, before
++// anything is submitted.
++export const parseNote = (value: string | undefined) => {
++  const note = value?.trim();
++  if (note && note.length > noteLimit) {
++    throw new Error(`--note must be at most ${noteLimit} characters.`);
++  }
++  return note || undefined;
++};
++
+ export const parseRepairs = (value: string | undefined): number | undefined => {
+   if (value === undefined) return undefined;
+   if (!/^\d+$/.test(value) || Number(value) > 10) {

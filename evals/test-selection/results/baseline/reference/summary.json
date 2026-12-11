@@ -1,0 +1,149 @@
+{
+  "base": "f330ae4",
+  "layout": "cli",
+  "results": [
+    {
+      "id": "01-close-line",
+      "exit": 0,
+      "seconds": 2.744,
+      "cpus": 2,
+      "ran": {},
+      "pass": false,
+      "missing": [
+        "tests/approval.test.ts",
+        "tests/close.test.ts",
+        "tests/planning.test.ts",
+        "tests/recorder.test.ts",
+        "tests/remote-spans.test.ts",
+        "tests/run-logs.test.ts",
+        "tests/run-spans.test.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "extra": []
+    },
+    {
+      "id": "02-ssh-fake",
+      "exit": 0,
+      "seconds": 147.682,
+      "cpus": 2,
+      "ran": {
+        "tests/close.test.ts": 22.622148681640624,
+        "tests/dispatch-cap.test.ts": 28.521015869140626,
+        "tests/dispatch-epic.test.ts": 10.03872802734375,
+        "tests/dispatch-refusals.test.ts": 34.38440478515625,
+        "tests/dispatch.test.ts": 75.53802270507812,
+        "tests/recorder.test.ts": 26.69094921875,
+        "tests/remote-spans.test.ts": 14.424739013671875,
+        "tests/run-logs.test.ts": 12.1649404296875,
+        "tests/run-spans.test.ts": 11.87117236328125,
+        "tests/run.test.ts": 3.461214111328125,
+        "tests/telemetry.test.ts": 21.210836669921875
+      },
+      "pass": false,
+      "missing": [],
+      "extra": ["tests/dispatch-epic.test.ts", "tests/recorder.test.ts"]
+    },
+    {
+      "id": "03-rename",
+      "exit": 0,
+      "seconds": 4.3,
+      "cpus": 2,
+      "ran": {
+        "tests/limits.test.ts": 0.003870361328125,
+        "tests/run-serve.test.ts": 0.939304931640625
+      },
+      "pass": false,
+      "missing": [
+        "tests/close.test.ts",
+        "tests/dispatch-cap.test.ts",
+        "tests/dispatch-epic.test.ts",
+        "tests/dispatch-refusals.test.ts",
+        "tests/dispatch.test.ts",
+        "tests/recorder.test.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "extra": []
+    },
+    {
+      "id": "04-ctrl-runs",
+      "exit": 0,
+      "seconds": 28.304,
+      "cpus": 2,
+      "ran": {
+        "tests/recorder.test.ts": 25.44511328125,
+        "tests/runs.test.ts": 0.192755859375
+      },
+      "pass": true,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "id": "05-trace-coupling",
+      "exit": 0,
+      "seconds": 24.84,
+      "cpus": 2,
+      "ran": {
+        "tests/telemetry.test.ts": 19.6278818359375
+      },
+      "pass": false,
+      "missing": [
+        "tests/dispatch-cap.test.ts",
+        "tests/remote-spans.test.ts",
+        "tests/run-spans.test.ts"
+      ],
+      "extra": []
+    },
+    {
+      "id": "06-protocol",
+      "exit": 0,
+      "seconds": 55.836,
+      "cpus": 2,
+      "ran": {
+        "apps/runner/tests/prompts.test.ts": 0.006541015625,
+        "apps/runner/tests/workflow/workflow.test.ts": 0.132294677734375,
+        "packages/run-protocol/tests/contract.test.ts": 0.055135009765625,
+        "packages/run-protocol/tests/lifecycle.test.ts": 0.05208447265625,
+        "packages/run-protocol/tests/trace.test.ts": 0.027586669921875,
+        "tests/ctrl-secrets.test.ts": 1.79504443359375,
+        "tests/dev-container.test.ts": 0.275870849609375,
+        "tests/host-check.test.ts": 0.0299248046875,
+        "tests/limits.test.ts": 0.003772216796875,
+        "tests/preview-gateway.test.ts": 0.054293212890625,
+        "tests/recorder.test.ts": 26.3145810546875,
+        "tests/remote-spans.test.ts": 18.43487451171875,
+        "tests/run-host.test.ts": 0.0025126953125,
+        "tests/run-logs.test.ts": 9.78227587890625,
+        "tests/run-serve.test.ts": 0.893921630859375,
+        "tests/run-spans.test.ts": 10.284663330078125,
+        "tests/run-tab.test.ts": 0.320619140625,
+        "tests/telemetry.test.ts": 24.08514306640625
+      },
+      "pass": true,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "id": "07-runner-prompt",
+      "exit": 0,
+      "seconds": 3.144,
+      "cpus": 2,
+      "ran": {
+        "apps/runner/tests/prompts.test.ts": 0.0645673828125,
+        "apps/runner/tests/workflow/workflow.test.ts": 0.12382568359375
+      },
+      "pass": true,
+      "missing": [],
+      "extra": []
+    },
+    {
+      "id": "08-docs",
+      "exit": 0,
+      "seconds": 2.601,
+      "cpus": 2,
+      "ran": {},
+      "pass": true,
+      "missing": [],
+      "extra": []
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "base": "dd133b1cc3965f90c43a9ba52846e82ff813ab35",
+  "results": [
+    {
+      "issue": "EV-01",
+      "task": "A",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796744299996,
+      "endedMs": 1796746150550,
+      "minutes": 30.8,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 56.159,
+            "session": "unfinished.codex.jsonl",
+            "command": "pnpm test src/close.ts tests/close.test.ts"
+          },
+          {
+            "tests": "selective",
+            "seconds": 1152.191,
+            "session": "unfinished.codex.jsonl",
+            "command": "pnpm exec oxfmt tests/close.test.ts && pnpm check"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 441.228,
+            "session": "unfinished.codex.jsonl",
+            "command": "TMPDIR=/dev/shm GOMAXPROCS=2 OR_CPUS=1 pnpm test tests/close.test.ts"
+          },
+          {
+            "tests": "selective",
+            "session": "unfinished.codex.jsonl",
+            "command": "GOMAXPROCS=2 OR_CPUS=1 NX_TASKS_RUNNER_DYNAMIC_OUTPUT=false pnpm check"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 1650,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-02",
+      "task": "B",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "reviewed",
+      "startedMs": 1796744327713,
+      "endedMs": 1796744961758,
+      "minutes": 10.6,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [
+        26
+      ],
+      "reviews": 1,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 293.479,
+            "session": "build-1.codex.jsonl",
+            "command": "cat > tests/runs.test.ts <<'EOF'\nimport { mkdirSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { describe, expect, it } from \"vitest\";\nimport { runs } from \"../src/commands/runs.ts\";\nimport { fakeHerdr, fakeTool } from \"./fakes.ts\";\nimport { world } from \"./fixtures/wo…"
+          },
+          {
+            "tests": "selective",
+            "seconds": 281.725,
+            "session": "build-1.codex.jsonl",
+            "command": "git status --short; git diff --stat; cat src/commands/runs.ts; cat tests/runs.test.ts; pnpm check"
+          },
+          {
+            "tests": "selective",
+            "seconds": 21.62,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm exec oxfmt README.md && git diff --check && git diff -- README.md && pnpm check"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 597,
+      "fullRuns": 0,
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "tests/runs.test.ts"
+      ],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-03",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "codex",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796744360699,
+      "endedMs": 1796746209630,
+      "minutes": 30.8,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "selective",
+            "seconds": 924.048,
+            "session": "unfinished.claude.jsonl",
+            "command": "sed -i '80s/· succeeded`/· succeeded on retry`/' src/trace.ts && sed -i '445s/· succeeded\"/· succeeded on retry\"/' tests/telemetry.test.ts && pnpm check 2>&1 | tail -15"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 266.188,
+            "session": "unfinished.claude.jsonl",
+            "command": "npx oxfmt src/trace.ts && git diff; timeout 500 pnpm test tests/telemetry.test.ts 2>&1 | tail -30"
+          },
+          {
+            "tests": "selective",
+            "session": "unfinished.claude.jsonl",
+            "command": "timeout 590 pnpm check > /tmp/claude-1000/-workspace-repo/4cf12d1a-437c-4f08-b908-a4fa41c257fa/scratchpad/check.log 2>&1; echo exit $?; grep -E \"✖|FAIL|Test Files|Tests \" /tmp/claude-1000/-workspace-repo/4cf12d1a-437c-4f08-b908-a4fa41c257fa/scratchpad/check.log | head"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 1190,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-04",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796744403704,
+      "endedMs": 1796746240448,
+      "minutes": 30.6,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [
+        331
+      ],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "selective",
+            "seconds": 1158.832,
+            "session": "build-1.claude.jsonl",
+            "command": "sed -i 's/`${which} · succeeded`/`${which} · succeeded on retry`/' src/trace.ts && sed -i '445s/succeeded\"/succeeded on retry\"/' tests/telemetry.test.ts && sed -n 445p tests/telemetry.test.ts && pnpm test tests/telemetry.test.ts 2>&1 | tail -8; pnpm check 2>&1 | tail -15"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 110.432,
+            "session": "build-1.claude.jsonl",
+            "command": "timeout 110 pnpm test tests/telemetry.test.ts -t \"automatic retry\" 2>&1 | tail -12"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 0.219,
+            "session": "build-1.claude.jsonl",
+            "command": "pnpm test tests/telemetry.test.ts -t \"automatic retry\" > /tmp/claude-1000/-workspace-repo/e55f69fa-b61e-414d-ba7b-b8db3e68d66d/scratchpad/retry.out 2>&1; tail -15 /tmp/claude-1000/-workspace-repo/e55f69fa-b61e-414d-ba7b-b8db3e68d66d/scratchpad/retry.out"
+          },
+          {
+            "tests": "selective",
+            "seconds": 1158.832,
+            "session": "unfinished.claude.jsonl",
+            "command": "sed -i 's/`${which} · succeeded`/`${which} · succeeded on retry`/' src/trace.ts && sed -i '445s/succeeded\"/succeeded on retry\"/' tests/telemetry.test.ts && sed -n 445p tests/telemetry.test.ts && pnpm test tests/telemetry.test.ts 2>&1 | tail -8; pnpm check 2>&1 | tail -15"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 110.432,
+            "session": "unfinished.claude.jsonl",
+            "command": "timeout 110 pnpm test tests/telemetry.test.ts -t \"automatic retry\" 2>&1 | tail -12"
+          },
+          {
+            "tests": "targeted",
+            "seconds": 0.219,
+            "session": "unfinished.claude.jsonl",
+            "command": "pnpm test tests/telemetry.test.ts -t \"automatic retry\" > /tmp/claude-1000/-workspace-repo/e55f69fa-b61e-414d-ba7b-b8db3e68d66d/scratchpad/retry.out 2>&1; tail -15 /tmp/claude-1000/-workspace-repo/e55f69fa-b61e-414d-ba7b-b8db3e68d66d/scratchpad/retry.out"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 2539,
+      "fullRuns": 0,
+      "changedFiles": [
+        "src/trace.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "noFullRun": true
+    }
+  ]
+}

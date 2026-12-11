@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - apps/runner/sandbox
+  - packages/*
+allowBuilds:
+  esbuild: true
+  nx: true
+  workerd: true

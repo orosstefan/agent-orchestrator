@@ -1,0 +1,10 @@
+{
+  "project": "todo-app",
+  "title": "Add the todo list heading",
+  "goal": "Give the starter todo page a visible title.",
+  "scope": "Add one line, `<h1>Todo list</h1>`, directly inside `<main>` in `index.html`. Use the existing dev server to show the page in the runner browser.",
+  "preview": "Confirm the page displays the heading Todo list.",
+  "acceptanceCriteria": [
+    "The page shows Todo list as an h1, with the rest of the starter page intact."
+  ]
+}

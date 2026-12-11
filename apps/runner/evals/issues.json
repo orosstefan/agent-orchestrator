@@ -1,0 +1,44 @@
+{
+  "description": "Runner evals with real agents on todo-app. Run the scaffold first; once its PR merges and it is closed, run complete-task and delete-task at the same time on two hosts.",
+  "issues": [
+    {
+      "key": "scaffold",
+      "title": "Scaffold the todo app on Alchemy",
+      "goal": "Have a working todo app to build features on, running locally with one command.",
+      "scope": "A pnpm project with an Alchemy stack: a Cloudflare Worker API for tasks (list and add; in-memory storage is fine) and a Vite web app that lists tasks and adds one. pnpm dev runs alchemy dev and serves the whole app on one port, with the web app proxying /api to the Worker. pnpm check type checks and runs the tests. Use the latest stable versions.",
+      "preview": "Open the app, add two tasks, and reload: both are still listed.",
+      "acceptanceCriteria": [
+        "pnpm dev serves the web app and its /api on one port.",
+        "The page lists tasks and adds a task from a text field; an empty task is not added.",
+        "pnpm check type checks and runs at least one API test, and passes.",
+        "The README says how to run and check the app."
+      ]
+    },
+    {
+      "key": "complete-task",
+      "title": "Complete a task",
+      "goal": "Mark tasks as done so the list shows what is left.",
+      "scope": "A checkbox on each task marks it done or not done. Done tasks are struck through. The API stores the done state.",
+      "preview": "Add a task, tick it, and reload: it stays done and struck through. Untick it: it is open again.",
+      "acceptanceCriteria": [
+        "Ticking a task marks it done and strikes it through.",
+        "Unticking a done task makes it open again.",
+        "The done state survives a reload.",
+        "An API test covers marking a task done and open."
+      ],
+      "blockedBy": ["scaffold"]
+    },
+    {
+      "key": "delete-task",
+      "title": "Delete a task through the API",
+      "goal": "Remove tasks that are no longer needed.",
+      "scope": "DELETE /api/tasks/:id removes the task. No change to the web app.",
+      "acceptanceCriteria": [
+        "DELETE /api/tasks/:id removes the task, and it no longer appears in the list.",
+        "Deleting an unknown task answers 404.",
+        "API tests cover both cases."
+      ],
+      "blockedBy": ["scaffold"]
+    }
+  ]
+}

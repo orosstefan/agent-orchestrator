@@ -1,0 +1,75 @@
+#!/bin/bash
+# The project's dev server in a UI run: its `dev` command (from /workspace/dev-command), run as it
+# is in the checkout, detached so it outlives the agent's turn. Output goes to the dev tab.
+#
+#   or-dev command <command>  save the run's dev command, as the runner does before the first turn
+#   or-dev start     start it unless it is running, and say the address it serves the app on
+#   or-dev restart   stop and start it, after a change its watcher does not pick up
+#   or-dev stop      stop it and everything it started
+#   or-dev status    say whether it is running
+#   or-dev url       the app's address: the first http(s) URL it printed since it last started
+#   or-dev log       print the end of its output
+set -uo pipefail
+# OR_WORKSPACE moves /workspace, for or-sandbox's tests on the host.
+workspace="${OR_WORKSPACE:-/workspace}"
+pidfile="$workspace/dev.pid"
+log="$workspace/logs/dev.log"
+command="$(cat "$workspace/dev-command" 2>/dev/null)"
+
+# Output since the last start, without terminal colors: Vite colors the port in its URL.
+since_start() { [ -f "$log" ] && awk '/^── or-dev: /{n=NR} {line[NR]=$0} END{for(i=n;i<=NR;i++) print line[i]}' "$log" | sed 's/\x1b\[[0-9;]*m//g'; }
+# Punctuation after an address, such as Python's "(http://127.0.0.1:8000/)", is not part of it,
+# and neither is a trailing slash, so "$(or-dev url)/login" never has two.
+url() { since_start | grep -oE 'https?://[^[:space:]"'"'"'<>]+' | head -n 1 | sed -E 's/[).,;:]+$//; s#/+$##'; }
+
+# Waits up to 20 seconds for the dev server to print its address.
+wait_url() {
+  local found
+  for _ in $(seq 1 40); do
+    found="$(url)"; [ -n "$found" ] && { echo "$found"; return 0; }
+    alive || return 1
+    sleep 0.5
+  done
+  return 1
+}
+
+alive() { [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null; }
+
+start() {
+  if alive; then echo "or-dev: running ($command, pid $(cat "$pidfile")) at $(url)"; return 0; fi
+  [ -n "$command" ] || { echo "or-dev: this run has no dev command." >&2; return 1; }
+  cd "$workspace/repo" || return 1
+  mkdir -p "$(dirname "$log")"
+  echo "── or-dev: $command · $(date -u +%H:%M:%S) UTC ──" >>"$log"
+  # setsid gives it its own process group, so stop ends the whole tree and the agent's exit
+  # leaves it running.
+  setsid nohup bash -c "$command" >>"$log" 2>&1 </dev/null &
+  echo $! >"$pidfile"
+  sleep 1
+  if alive; then
+    local address
+    address="$(wait_url)" || address="(not printed yet: see or-dev log)"
+    echo "or-dev: started $command (pid $(cat "$pidfile")) at $address; output: or-dev log"
+  else echo "or-dev: $command exited at once:" >&2; tail -n 20 "$log" >&2; return 1; fi
+}
+
+stop() {
+  if alive; then
+    kill -TERM -- "-$(cat "$pidfile")" 2>/dev/null
+    for _ in $(seq 1 50); do alive || break; sleep 0.1; done
+    alive && kill -KILL -- "-$(cat "$pidfile")" 2>/dev/null
+  fi
+  rm -f "$pidfile"
+  echo "or-dev: stopped"
+}
+
+case "${1:-}" in
+  command) printf %s "$2" > "$workspace/dev-command" ;;
+  start) start ;;
+  restart) stop && start ;;
+  stop) stop ;;
+  status) alive && echo "or-dev: running ($command)" || { echo "or-dev: not running"; exit 1; } ;;
+  url) found="$(url)"; [ -n "$found" ] && echo "$found" || { echo "or-dev: the dev server printed no address since it started." >&2; exit 1; } ;;
+  log) tail -n "${2:-60}" "$log" ;;
+  *) echo "usage: or-dev command <command>|start|restart|stop|status|url|log [lines]" >&2; exit 2 ;;
+esac

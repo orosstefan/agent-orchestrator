@@ -1,0 +1,90 @@
+diff --git a/src/trace.ts b/src/trace.ts
+index 00bd2d3..3c6cfee 100644
+--- a/src/trace.ts
++++ b/src/trace.ts
+@@ -105,6 +105,52 @@ const oneLine = (text: string) =>
+   // oxlint-disable-next-line no-control-regex
+   text.replace(/[\u0000-\u001f\u007f-\u009f\s]+/g, " ").trim();
+ 
++const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
++
++// A run's operations of one kind, and the tokens of the spans below them.
++const work = (spans: Span[], run: Span, kind: string) => {
++  const ops = spans.filter(
++    (s) => s.parentSpanId === run.spanId && s.attributes["or.operation"] === kind,
++  );
++  const below = new Set(ops.map((s) => s.spanId));
++  let added = true;
++  while (added) {
++    added = false;
++    for (const s of spans) {
++      if (s.parentSpanId && below.has(s.parentSpanId) && !below.has(s.spanId)) {
++        below.add(s.spanId);
++        added = true;
++      }
++    }
++  }
++  let input = 0;
++  let output = 0;
++  for (const s of spans) {
++    if (!below.has(s.spanId)) continue;
++    input += Number(s.attributes["gen_ai.usage.input_tokens"] ?? 0);
++    output += Number(s.attributes["gen_ai.usage.output_tokens"] ?? 0);
++  }
++  return { count: ops.length, tokens: `${thousands(input)} in / ${thousands(output)} out` };
++};
++
++// After the timeline, a line per run: its builder turns, reviews, and checks, and their tokens.
++const totals = (spans: Span[]) => {
++  const runs = spans
++    .filter((s) => /^run #\d+$/.test(s.name))
++    .toSorted((a, b) => a.startMs - b.startMs);
++  if (runs.length === 0) return [];
++  return [
++    "",
++    "Totals",
++    ...runs.map((run) => {
++      const build = work(spans, run, "build");
++      const review = work(spans, run, "review");
++      const checks = work(spans, run, "check").count;
++      return `${run.name}: ${count(build.count, "builder turn")}, ${count(review.count, "review")}, ${count(checks, "check")} · builder ${build.tokens} · reviewer ${review.tokens}`;
++    }),
++  ];
++};
++
+ // The header, one line per span in start order, each indented under its parent, and a note
+ // for lines that were not complete JSON.
+ export const formatTrace = (
+@@ -134,6 +180,7 @@ export const formatTrace = (
+     const duration = formatDuration(span.endMs - span.startMs).padEnd(8);
+     lines.push(`${clock(span.startMs)}  ${name}${duration}${oneLine(detail(span))}`.trimEnd());
+   }
++  lines.push(...totals(trace.spans));
+   if (trace.skipped > 0) {
+     lines.push(
+       "",
+diff --git a/tests/telemetry.test.ts b/tests/telemetry.test.ts
+index e55042a..3a77293 100644
+--- a/tests/telemetry.test.ts
++++ b/tests/telemetry.test.ts
+@@ -416,13 +416,18 @@ describe("ctrl trace", { timeout: 60_000 }, () => {
+         span("d", "check 1", 3_000, "a", "exited 1\nsecond line"),
+       ],
+     }).split("\n");
+-    expect(out.slice(1).map((line) => line.slice(10, 40).trimEnd())).toEqual([
++    expect(out.slice(1, 5).map((line) => line.slice(10, 40).trimEnd())).toEqual([
+       "run #1",
+       "approve",
+       "  prepare",
+       "  check 1",
+     ]);
+-    expect(out).toHaveLength(5);
++    // The check is not an operation of the run: it has no or.operation.
++    expect(out.slice(5)).toEqual([
++      "",
++      "Totals",
++      "run #1: 0 builder turns, 0 reviews, 0 checks · builder 0 in / 0 out · reviewer 0 in / 0 out",
++    ]);
+     expect(out[4]).toContain("ERROR exited 1 second line");
+   });
+ 

@@ -1,0 +1,58 @@
+[
+  {
+    "group": "complex claude/claude",
+    "runs": 4,
+    "oneRound": "4/4",
+    "firstReviewPassed": "4/4",
+    "reviewed": "4/4",
+    "atGate": 0,
+    "timedOut": 0,
+    "meanReviews": 1,
+    "maxReviews": 1,
+    "blockingFindings": 0,
+    "correct": "4/4",
+    "meanMinutes": 6.4
+  },
+  {
+    "group": "complex claude/codex",
+    "runs": 4,
+    "oneRound": "1/4",
+    "firstReviewPassed": "1/4",
+    "reviewed": "4/4",
+    "atGate": 0,
+    "timedOut": 0,
+    "meanReviews": 1.8,
+    "maxReviews": 2,
+    "blockingFindings": 6,
+    "correct": "4/4",
+    "meanMinutes": 10.6
+  },
+  {
+    "group": "small claude/claude",
+    "runs": 12,
+    "oneRound": "12/12",
+    "firstReviewPassed": "12/12",
+    "reviewed": "12/12",
+    "atGate": 0,
+    "timedOut": 0,
+    "meanReviews": 1,
+    "maxReviews": 1,
+    "blockingFindings": 0,
+    "correct": "12/12",
+    "meanMinutes": 1.3
+  },
+  {
+    "group": "small claude/codex",
+    "runs": 12,
+    "oneRound": "12/12",
+    "firstReviewPassed": "12/12",
+    "reviewed": "12/12",
+    "atGate": 0,
+    "timedOut": 0,
+    "meanReviews": 1,
+    "maxReviews": 1,
+    "blockingFindings": 0,
+    "correct": "12/12",
+    "meanMinutes": 1.7
+  }
+]

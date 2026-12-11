@@ -1,0 +1,91 @@
+diff --git a/src/api.ts b/src/api.ts
+index b7b4f98..cbc3a50 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -7,6 +7,13 @@ export interface Reply {
+ 
+ /** Answers one request to the JSON API. `body` is the parsed JSON body, or null without one. */
+ export const handleApi = (store: TaskStore, method: string, path: string, body: unknown): Reply => {
++  const one = /^\/api\/tasks\/(\d+)$/.exec(path);
++  if (one && method === "PATCH") {
++    const done = (body as { done?: unknown } | null)?.done;
++    if (typeof done !== "boolean") return { status: 400, body: { error: "done must be true or false." } };
++    const task = store.setDone(Number(one[1]), done);
++    return task ? { status: 200, body: task } : { status: 404, body: { error: "No such task." } };
++  }
+   if (path === "/api/tasks" && method === "GET") return { status: 200, body: store.list() };
+   if (path === "/api/tasks" && method === "POST") {
+     const title = (body as { title?: unknown } | null)?.title;
+diff --git a/src/tasks.ts b/src/tasks.ts
+index 21d5829..350ece4 100644
+--- a/src/tasks.ts
++++ b/src/tasks.ts
+@@ -1,6 +1,7 @@
+ export interface Task {
+   id: number;
+   title: string;
++  done: boolean;
+ }
+ 
+ /** Trims a task title; returns undefined when nothing is left to add. */
+@@ -19,10 +20,16 @@ export const createTaskStore = () => {
+     add(title: unknown): Task | undefined {
+       const parsed = parseTitle(title);
+       if (parsed === undefined) return undefined;
+-      const task = { id: nextId++, title: parsed };
++      const task = { id: nextId++, title: parsed, done: false };
+       tasks.push(task);
+       return { ...task };
+     },
++    setDone(id: number, done: boolean): Task | undefined {
++      const task = tasks.find((item) => item.id === id);
++      if (!task) return undefined;
++      task.done = done;
++      return { ...task };
++    },
+   };
+ };
+ 
+diff --git a/test/api.test.ts b/test/api.test.ts
+index af8d24d..5032795 100644
+--- a/test/api.test.ts
++++ b/test/api.test.ts
+@@ -9,7 +9,7 @@ test("the API lists tasks and adds one with POST", () => {
+   assert.equal(added.status, 201);
+   const listed = handleApi(store, "GET", "/api/tasks", null);
+   assert.equal(listed.status, 200);
+-  assert.deepEqual(listed.body, [{ id: 1, title: "Buy milk" }]);
++  assert.deepEqual(listed.body, [{ id: 1, title: "Buy milk", done: false }]);
+ });
+ 
+ test("the API rejects an empty task and unknown routes", () => {
+@@ -17,3 +17,16 @@ test("the API rejects an empty task and unknown routes", () => {
+   assert.equal(handleApi(store, "POST", "/api/tasks", { title: " " }).status, 400);
+   assert.equal(handleApi(store, "GET", "/api/nothing", null).status, 404);
+ });
++
++test("the API marks a task done and not done", () => {
++  const store = createTaskStore();
++  store.add("Buy milk");
++  assert.deepEqual(handleApi(store, "PATCH", "/api/tasks/1", { done: true }).body, {
++    id: 1,
++    title: "Buy milk",
++    done: true,
++  });
++  assert.equal(handleApi(store, "PATCH", "/api/tasks/1", { done: false }).status, 200);
++  assert.equal(handleApi(store, "PATCH", "/api/tasks/2", { done: true }).status, 404);
++  assert.equal(handleApi(store, "PATCH", "/api/tasks/1", { done: "yes" }).status, 400);
++});
+diff --git a/test/page.test.ts b/test/page.test.ts
+index 1d7bba6..ee69651 100644
+--- a/test/page.test.ts
++++ b/test/page.test.ts
+@@ -3,7 +3,7 @@ import test from "node:test";
+ import { renderPage } from "../src/page.ts";
+ 
+ test("the page lists the tasks, escaped", () => {
+-  const html = renderPage([{ id: 1, title: "<b>Milk</b>" }]);
++  const html = renderPage([{ id: 1, title: "<b>Milk</b>", done: false }]);
+   assert.match(html, /<li>&#60;b&#62;Milk&#60;\/b&#62;<\/li>/);
+ });
+ 

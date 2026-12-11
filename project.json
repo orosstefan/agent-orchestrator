@@ -1,0 +1,74 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "orchestrator",
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/tests/**/*",
+      "{projectRoot}/scripts/**/*",
+      "{projectRoot}/evals/*/*.ts",
+      "{projectRoot}/evals/*/*.json",
+      "{projectRoot}/vitest.config.ts",
+      "{projectRoot}/.githooks/**/*",
+      "{projectRoot}/.commitlintrc.json",
+      "{projectRoot}/project.json",
+      "sharedGlobals"
+    ]
+  },
+  "targets": {
+    "format": {
+      "command": "oxfmt --check src tests scripts evals/*/*.ts evals/*/*.json .agents README.md AGENTS.md nx.json package.json project.json tsconfig.json",
+      "options": {
+        "forwardAllArgs": false
+      },
+      "inputs": [
+        "default",
+        "{projectRoot}/.agents/**/*",
+        "{projectRoot}/README.md",
+        "{projectRoot}/AGENTS.md"
+      ]
+    },
+    "lint": {
+      "command": "oxlint src tests evals",
+      "options": {
+        "forwardAllArgs": false
+      }
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "options": {
+        "forwardAllArgs": false
+      }
+    },
+    "test": {
+      "command": "vitest run ${OR_CPUS:+--maxWorkers=$OR_CPUS} ${NX_BASE:+--changed \"$NX_BASE\" --passWithNoTests} --dir tests",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/apps/runner/workerd/config.capnp",
+        { "env": "NX_BASE" }
+      ]
+    },
+    "runtime": {
+      "command": "bash scripts/check-runtime.sh",
+      "cache": true,
+      "options": {
+        "forwardAllArgs": false
+      },
+      "inputs": [
+        "{workspaceRoot}/flake.nix",
+        "{workspaceRoot}/flake.lock",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/pnpm-workspace.yaml",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/apps/*/package.json",
+        "{workspaceRoot}/packages/*/package.json",
+        "{workspaceRoot}/scripts/check-runtime.sh"
+      ]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["^check", "format", "lint", "typecheck", "test"]
+    }
+  }
+}

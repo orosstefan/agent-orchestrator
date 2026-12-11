@@ -1,0 +1,25 @@
+diff --git a/src/api.ts b/src/api.ts
+index b7b4f98..61e2194 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -7,6 +7,7 @@ export interface Reply {
+ 
+ /** Answers one request to the JSON API. `body` is the parsed JSON body, or null without one. */
+ export const handleApi = (store: TaskStore, method: string, path: string, body: unknown): Reply => {
++  if (path === "/api/health" && method === "GET") return { status: 200, body: { ok: true } };
+   if (path === "/api/tasks" && method === "GET") return { status: 200, body: store.list() };
+   if (path === "/api/tasks" && method === "POST") {
+     const title = (body as { title?: unknown } | null)?.title;
+diff --git a/test/api.test.ts b/test/api.test.ts
+index af8d24d..c29620c 100644
+--- a/test/api.test.ts
++++ b/test/api.test.ts
+@@ -17,3 +17,8 @@ test("the API rejects an empty task and unknown routes", () => {
+   assert.equal(handleApi(store, "POST", "/api/tasks", { title: " " }).status, 400);
+   assert.equal(handleApi(store, "GET", "/api/nothing", null).status, 404);
+ });
++
++test("the API answers its health", () => {
++  const reply = handleApi(createTaskStore(), "GET", "/api/health", null);
++  assert.deepEqual(reply, { status: 200, body: { ok: true } });
++});

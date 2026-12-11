@@ -1,0 +1,115 @@
+diff --git a/README.md b/README.md
+index 51d2414..7d7f5c0 100644
+--- a/README.md
++++ b/README.md
+@@ -79,6 +79,8 @@ ctrl draft draft.json
+ ctrl issues reading-list
+ ```
+ 
++`ctrl runs [--host <host>]` lists the runs a host keeps active and its `OR_MAX_RUNS` cap.
++
+ `ctrl issues <project>` runs `bd list --pretty` in the project's workspace. Add `--watch` for a live list. For details and blockers, run `bd show <id>` and `bd dep tree <id>` from the project's repository.
+ 
+ `ctrl draft -` reads the same JSON from standard input. Issues are numbered per project from its Beads prefix, such as `TD-01`, `TD-02`, after the highest number in the store; an epic's children are `TD-03.1`, `TD-03.2`. A successful save returns the project, issue ID, `open` status, and acceptance checklist as JSON. The issue remains pending approval. An unknown project or a project without an initialized store is rejected before anything is written. A `preview` adds the `ui` label. `references` adds context to the brief, and `priority` takes an integer from 0 to 4.
+diff --git a/src/commands.ts b/src/commands.ts
+index 0c45220..27638e0 100644
+--- a/src/commands.ts
++++ b/src/commands.ts
+@@ -24,6 +24,7 @@ export const otherCommands = [
+   "check",
+   "test",
+   "projects",
++  "runs",
+   "secrets",
+   "host",
+   "trace",
+diff --git a/src/commands/index.ts b/src/commands/index.ts
+index f4351fd..c1dc787 100644
+--- a/src/commands/index.ts
++++ b/src/commands/index.ts
+@@ -13,6 +13,7 @@ export const commands: Record<string, () => Promise<Handler>> = {
+   check: load(() => import("./check.ts"), "check"),
+   test: load(() => import("./test.ts"), "test"),
+   projects: load(() => import("./projects.ts"), "projects"),
++  runs: load(() => import("./runs.ts"), "runs"),
+   draft: load(() => import("./draft.ts"), "draft"),
+   approve: load(() => import("./approve.ts"), "approve"),
+   issues: load(() => import("./issues.ts"), "issues"),
+diff --git a/src/commands/runs.ts b/src/commands/runs.ts
+new file mode 100644
+index 0000000..0787b07
+--- /dev/null
++++ b/src/commands/runs.ts
+@@ -0,0 +1,11 @@
++// ctrl runs: the runs a host keeps active, and its cap.
++import { localHost } from "../host.ts";
++import { listRuns } from "../runs.ts";
++import { UsageError, parseOptions, print, resolveRefusing, type Handler } from "./shared.ts";
++
++export const runs: Handler = async (args, ctx) => {
++  const { positional, options } = parseOptions(args, ["host"]);
++  if (positional.length !== 0) throw new UsageError(1);
++  print(ctx, await listRuns(resolveRefusing(options.host ?? localHost, ctx.env), ctx.env));
++  return 0;
++};
+diff --git a/src/commands/usage.ts b/src/commands/usage.ts
+index 53a7fe6..a2053a4 100644
+--- a/src/commands/usage.ts
++++ b/src/commands/usage.ts
+@@ -12,6 +12,7 @@ export const usage = `Usage:
+                             builds the Worker, then runs alone, never from the cache; it needs
+                             Docker. --name runs only the tests whose name matches.
+   ctrl projects             List the projects, their workspaces, and the project roots searched.
++  ctrl runs [--host <host>] List the runs the host keeps active, and its OR_MAX_RUNS cap.
+   ctrl projects add <folder> --prefix <PREFIX>
+                             Create the Beads store of a git repository directly inside a project
+                             root, with that issue prefix and no Dolt remote. Review its commit.
+diff --git a/src/runs.ts b/src/runs.ts
+new file mode 100644
+index 0000000..e056a39
+--- /dev/null
++++ b/src/runs.ts
+@@ -0,0 +1,9 @@
++// `ctrl runs`: the runs a host keeps active, from dispatch until ctrl close, with its cap.
++import type { RunHost } from "./host.ts";
++import { maxRuns } from "./limits.ts";
++
++export const listRuns = async (host: RunHost, env: NodeJS.ProcessEnv) => ({
++  host: host.name,
++  max: maxRuns(env),
++  runs: (await host.activeRuns()).toSorted(),
++});
+diff --git a/tests/runs.test.ts b/tests/runs.test.ts
+new file mode 100644
+index 0000000..08a4b67
+--- /dev/null
++++ b/tests/runs.test.ts
+@@ -0,0 +1,28 @@
++import { mkdirSync, rmSync } from "node:fs";
++import { join } from "node:path";
++import { beforeEach, describe, expect, it } from "vitest";
++import { runs } from "../src/commands/runs.ts";
++import { runnerFixture } from "./runner-fixture.ts";
++
++// ctrl runs lists the runs a host keeps active, with the host's cap.
++describe("ctrl runs", { timeout: 60_000 }, () => {
++  const t = runnerFixture({ runs });
++  beforeEach(() => rmSync(join(t.runnerDir, "todo-app-run"), { recursive: true, force: true }));
++
++  it("lists this machine's active runs in order, with the cap", async () => {
++    for (const run of ["todo-app-b", "todo-app-a"]) mkdirSync(join(t.runnerDir, run));
++    const result = await t.ctrl(["runs"], { env: { OR_MAX_RUNS: "4" } });
++    expect(result.status, result.stderr).toBe(0);
++    expect(JSON.parse(result.stdout)).toEqual({
++      host: "local",
++      max: 4,
++      runs: ["todo-app-a", "todo-app-b"],
++    });
++  });
++
++  it("refuses arguments it does not take", async () => {
++    const result = await t.ctrl(["runs", "extra"]);
++    expect(result.status).not.toBe(0);
++    expect(result.stderr).toContain("Usage:");
++  });
++});

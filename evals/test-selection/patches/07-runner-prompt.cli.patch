@@ -1,0 +1,26 @@
+diff --git a/apps/runner/src/prompts.ts b/apps/runner/src/prompts.ts
+index 881839c..707e6f8 100644
+--- a/apps/runner/src/prompts.ts
++++ b/apps/runner/src/prompts.ts
+@@ -37,7 +37,7 @@ Rules:
+ - Follow the repository's AGENTS.md or CLAUDE.md and its existing conventions.
+ - Stay within the issue's scope. If the work cannot be done within it, stop and explain why in your final message.
+ - Run the project's check command, \`${job.check}\`, before you finish and fix what fails. It is the check in this sandbox, also where the repository's guidance names another command.
+-- Wait for any check or test you start to finish, and read its result, before you end your turn. Do not end a turn while a test you started is still running.
++- Wait for every check or test you start to finish, and read its result, before you end your turn. Do not end a turn while a test you started is still running.
+ - Never commit, merge, rebase, or push, and do not change Git configuration. The runner commits your working tree and resolves conflicts with staging itself. Leave your changes in the working tree.
+ ${job.ui ? `${browserRules(job)}\n` : ""}- End with a short summary of what you changed.`;
+ 
+diff --git a/apps/runner/tests/prompts.test.ts b/apps/runner/tests/prompts.test.ts
+index 3aa8667..ebeceb1 100644
+--- a/apps/runner/tests/prompts.test.ts
++++ b/apps/runner/tests/prompts.test.ts
+@@ -35,7 +35,7 @@ describe("prompts", () => {
+ 
+   it("tells the builder to wait for checks and tests it starts", () => {
+     expect(builderPrompt(job)).toContain(
+-      "Wait for any check or test you start to finish, and read its result, before you end your turn.",
++      "Wait for every check or test you start to finish, and read its result, before you end your turn.",
+     );
+   });
+ 

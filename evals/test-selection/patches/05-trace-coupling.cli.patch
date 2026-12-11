@@ -1,0 +1,28 @@
+diff --git a/src/trace.ts b/src/trace.ts
+index 00bd2d3..54cd702 100644
+--- a/src/trace.ts
++++ b/src/trace.ts
+@@ -77,7 +77,9 @@ const describe = (span: Span) => {
+   // The runner's own retry of a failed operation: which, after how long, and how it ended.
+   if (span.name === "automatic retry" && typeof a["or.retry.attempt"] === "number") {
+     const which = `attempt ${a["or.retry.attempt"]} after ${a["or.retry.delay_s"]} s`;
+-    return span.error !== undefined ? `${which} · ERROR ${span.error}` : `${which} · succeeded`;
++    return span.error !== undefined
++      ? `${which} · ERROR ${span.error}`
++      : `${which} · succeeded on retry`;
+   }
+   if (span.error !== undefined) return `ERROR ${span.error}`;
+   if (typeof a["or.dispatch.held_back"] === "string")
+diff --git a/tests/telemetry.test.ts b/tests/telemetry.test.ts
+index 3791d8b..7688afc 100644
+--- a/tests/telemetry.test.ts
++++ b/tests/telemetry.test.ts
+@@ -438,7 +438,7 @@ describe("ctrl trace", { timeout: 60_000 }, () => {
+       spans: [retry("r1", 1, 10, "github.com is unreachable"), retry("r2", 2, 20)],
+     });
+     expect(out).toContain("attempt 1 after 10 s · ERROR github.com is unreachable");
+-    expect(out).toContain("attempt 2 after 20 s · succeeded");
++    expect(out).toContain("attempt 2 after 20 s · succeeded on retry");
+   });
+ 
+   it("says when an issue has no telemetry", async () => {

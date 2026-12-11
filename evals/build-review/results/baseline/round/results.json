@@ -1,0 +1,1723 @@
+{
+  "bases": {
+    "small": "3c81503d3e29a3148dc4560dae5c06089e32d4b6",
+    "complex": "da91b4e7612c90dc603b520e8b20becd62c923ad"
+  },
+  "results": [
+    {
+      "issue": "EV-01",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "complex",
+      "task": "runs",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-01-40a4f893",
+      "end": "reviewed",
+      "startedMs": 1796752941943,
+      "endedMs": 1796753293539,
+      "minutes": 5.9,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "tests/runs.test.ts",
+              "summary": "No test asserts that `ctrl --help` lists `ctrl runs`; it relies on the usage text being edited.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "tests/runs.test.ts",
+              "summary": "The remote-host test covers only an empty run list, so the per-run status path over ssh is untested.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/commands/runs.ts",
+              "summary": "Run statuses are fetched in parallel with Promise.all, which could be a burst for a host with many runs; the cap keeps it small.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "tests/runs.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 5,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-02",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "complex",
+      "task": "runs",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-02-40a4f893",
+      "end": "reviewed",
+      "startedMs": 1796752956695,
+      "endedMs": 1796753471013,
+      "minutes": 8.6,
+      "builderTurns": 2,
+      "checks": 2,
+      "failedChecks": 0,
+      "reviewCount": 2,
+      "oneRound": false,
+      "firstReviewPassed": false,
+      "blockingFindings": 3,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": false,
+          "blocking": [
+            {
+              "severity": "blocking",
+              "file": "src/runs.ts",
+              "summary": "The unreachable-run criterion is unmet when a runner accepts the connection and never sends an HTTP response.",
+              "scenario": "List two active runs with ctrl runs, where one runner returns building and the other accepts GET on its Unix socket but keeps the connection open without replying. The status request has no timeout, so the command waits and prints no JSON, including for the healthy run."
+            },
+            {
+              "severity": "blocking",
+              "file": "src/commands/runs.ts",
+              "summary": "The invalid-arguments criterion is unmet when an unknown option is consumed as the value of --host.",
+              "scenario": "Run ctrl runs --host --bogus. The parser consumes --bogus as a host name and attempts host resolution, producing a host lookup error instead of printing usage."
+            },
+            {
+              "severity": "blocking",
+              "file": "tests/runs.test.ts",
+              "summary": "The required remote listing test checks the host and cap but does not verify any remote run IDs or statuses.",
+              "scenario": "Run the candidate's tests with a regression that always returns an empty runs array for remote hosts. The fixture has no active remote runs and the assertion accepts any array, so the test passes while populated hosts lose all run IDs and statuses."
+            }
+          ],
+          "minor": []
+        },
+        {
+          "name": "review-2-auto-0-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "src/runs.ts",
+        "tests/runs.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 5,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-03",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "complex",
+      "task": "totals",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-03-335dcfbd",
+      "end": "reviewed",
+      "startedMs": 1796752967073,
+      "endedMs": 1796753296640,
+      "minutes": 5.5,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/trace.ts",
+              "summary": "Tokens on an operation span itself (not on a span beneath it) are not counted, and nested operations are attributed to the nearest operation; this follows the issue's 'spans under' wording but is untested.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/trace.ts",
+              "summary": "Runs are recognised only by the exact span name /^run #\\d+$/; a differently named run span would produce no Totals.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/trace.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-04",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "complex",
+      "task": "totals",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-04-335dcfbd",
+      "end": "reviewed",
+      "startedMs": 1796752979811,
+      "endedMs": 1796753433170,
+      "minutes": 7.6,
+      "builderTurns": 2,
+      "checks": 2,
+      "failedChecks": 0,
+      "reviewCount": 2,
+      "oneRound": false,
+      "firstReviewPassed": false,
+      "blockingFindings": 2,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": false,
+          "blocking": [
+            {
+              "severity": "blocking",
+              "file": "src/trace.ts",
+              "summary": "The per-run isolation criterion fails when a redo reuses a saved run's span IDs.",
+              "scenario": "Save run #1 with one builder turn and 10 input tokens, then redo the issue with the same run ID and one builder turn and 20 input tokens in run #2. The span-ID map sends both runs' operations to run #1, whose totals show two builder turns and 30 input tokens, while run #2 shows zero."
+            },
+            {
+              "severity": "blocking",
+              "file": "src/trace.ts",
+              "summary": "The final Totals section criterion fails when the trace also contains a diagnostic.",
+              "scenario": "Read a trace with a saved run and one incomplete JSONL record, or read saved run spans when the live runner is unreachable. The skipped-record warning or live-run note prints after the Totals rows, so ctrl trace ends with the diagnostic."
+            }
+          ],
+          "minor": []
+        },
+        {
+          "name": "review-2",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/trace.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-05",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "complex",
+      "task": "note",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-05-9cc1b661",
+      "end": "reviewed",
+      "startedMs": 1796753316647,
+      "endedMs": 1796753885899,
+      "minutes": 9.5,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/commands/dispatch.ts",
+              "summary": "The CLI sends the raw --note and relies on the runner to reject over-long or blank values, so a 201-character note only fails after the runner is built and started.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "apps/runner/src/prompts.ts",
+              "summary": "A multi-line note is inserted verbatim into the PR body, so markdown in it (such as a heading) renders as written.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "README.md",
+        "apps/runner/src/prompts.ts",
+        "apps/runner/tests/prompts.test.ts",
+        "packages/run-protocol/src/contract.ts",
+        "packages/run-protocol/tests/contract.test.ts",
+        "src/commands/dispatch.ts",
+        "src/commands/usage.ts",
+        "src/dispatch.ts",
+        "tests/dispatch.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 6,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-06",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "complex",
+      "task": "note",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-06-9cc1b661",
+      "end": "reviewed",
+      "startedMs": 1796753330564,
+      "endedMs": 1796753957309,
+      "minutes": 10.4,
+      "builderTurns": 2,
+      "checks": 2,
+      "failedChecks": 0,
+      "reviewCount": 2,
+      "oneRound": false,
+      "firstReviewPassed": false,
+      "blockingFindings": 1,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": false,
+          "blocking": [
+            {
+              "severity": "blocking",
+              "file": "apps/runner/src/prompts.ts",
+              "summary": "The PR body inserts dispatch notes verbatim, bypassing the runner's existing redaction of configured credentials.",
+              "scenario": "A dispatcher accidentally includes the runner's configured GitHub token in a note within the 200-character limit, then the run publishes a PR. The runner sends the unredacted token to GitHub in the Note section, where PR readers can see it."
+            }
+          ],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "tests/cli.test.ts",
+              "summary": "The existing help test checks the usage header but does not assert that ctrl --help describes --note.",
+              "scenario": ""
+            }
+          ]
+        },
+        {
+          "name": "review-2",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "README.md",
+        "apps/runner/src/prompts.ts",
+        "apps/runner/tests/prompts.test.ts",
+        "packages/run-protocol/src/contract.ts",
+        "packages/run-protocol/tests/contract.test.ts",
+        "src/commands/dispatch.ts",
+        "src/commands/usage.ts",
+        "src/dispatch.ts",
+        "tests/dispatch.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 6,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-07",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "complex",
+      "task": "findings",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-07-5e2c779d",
+      "end": "reviewed",
+      "startedMs": 1796753453207,
+      "endedMs": 1796753731354,
+      "minutes": 4.6,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "apps/runner/src/workflow.ts",
+              "summary": "countFindings is a trailing positional boolean on reviewCommit; an options argument or named flag would read more clearly at the call site.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "tests/telemetry.test.ts",
+              "summary": "The conflict-resolution exemption (no counts on resolution review spans) has no test; it is only covered by the default-false parameter.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "apps/runner/src/workflow.ts",
+        "apps/runner/tests/workflow/workflow.test.ts",
+        "src/trace.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "EV-08",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "complex",
+      "task": "findings",
+      "repeat": 0,
+      "host": "local",
+      "runId": "orchestrator-eval-ev-08-5e2c779d",
+      "end": "reviewed",
+      "startedMs": 1796753491021,
+      "endedMs": 1796754435991,
+      "minutes": 15.7,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "apps/runner/src/workflow.ts",
+        "apps/runner/tests/workflow/workflow.test.ts",
+        "src/trace.ts",
+        "tests/telemetry.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": [],
+        "notRun": []
+      }
+    },
+    {
+      "issue": "TE-01",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "done",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-01-332d3a31",
+      "end": "reviewed",
+      "startedMs": 1796753751361,
+      "endedMs": 1796753830289,
+      "minutes": 1.3,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/server.ts",
+              "summary": "Malformed JSON in a PATCH body yields a 500 rather than a 400 (existing behavior shared with POST).",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "PATCH validates the body before looking up the id, so an unknown id with a bad body answers 400, not 404.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "Tests call handleApi directly; the HTTP path through server.ts for PATCH is not exercised.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 4,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-02",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "done",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-02-332d3a31",
+      "end": "reviewed",
+      "startedMs": 1796753850292,
+      "endedMs": 1796753920366,
+      "minutes": 1.2,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "PATCH to a non-numeric id (e.g. /api/tasks/abc) falls through to the generic 404, which is reasonable but untested.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The 400 test checks done stays false but does not cover a task already done:true being left unchanged by an invalid body.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 4,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-03",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "done",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-03-332d3a31",
+      "end": "reviewed",
+      "startedMs": 1796753905907,
+      "endedMs": 1796754012782,
+      "minutes": 1.8,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The PATCH round-trip test checks both response bodies and could also assert the reset status and confirm both updates through GET.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 4,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-04",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "done",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-04-332d3a31",
+      "end": "reviewed",
+      "startedMs": 1796753940369,
+      "endedMs": 1796754048088,
+      "minutes": 1.8,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 4,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-05",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "clear",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-05-45e0b3cb",
+      "end": "reviewed",
+      "startedMs": 1796753977318,
+      "endedMs": 1796754051395,
+      "minutes": 1.2,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "The token is compared with !==, which is not constant-time.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "Tests call handleApi directly; the server's header passing and the 204 empty body in src/server.ts are not tested end to end.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/server.ts",
+              "summary": "The 204 reply still sends a content-type: application/json header with no body.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/server.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-06",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "clear",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-06-45e0b3cb",
+      "end": "reviewed",
+      "startedMs": 1796754032789,
+      "endedMs": 1796754097742,
+      "minutes": 1.1,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "Tests call handleApi directly; the server's new 204 branch and header passing are not exercised over HTTP.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "handleApi's fifth parameter is required, so any other caller must be updated (only server.ts and tests exist, and both are).",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/server.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-07",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "clear",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-07-45e0b3cb",
+      "end": "reviewed",
+      "startedMs": 1796754071415,
+      "endedMs": 1796754175861,
+      "minutes": 1.7,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/server.ts",
+              "summary": "A malformed JSON body on DELETE /api/tasks reaches the server's 500 handler before authorization.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The committed tests exercise the handler directly, leaving HTTP header forwarding and the empty 204 response outside the automated suite.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/server.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-08",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "clear",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-08-45e0b3cb",
+      "end": "reviewed",
+      "startedMs": 1796754083900,
+      "endedMs": 1796754178575,
+      "minutes": 1.6,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/server.ts",
+              "summary": "A DELETE request with a malformed JSON body returns 500 because the server parses the body before checking authorization.",
+              "scenario": "Send DELETE /api/tasks without an Authorization header and with a body of 'not json'; the response is 500 instead of 401 and the task list stays intact."
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The committed tests call handleApi directly, so they do not exercise HTTP header forwarding or assert that the successful HTTP response has an empty body.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/server.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-09",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "one",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-09-29dc8edb",
+      "end": "reviewed",
+      "startedMs": 1796754117748,
+      "endedMs": 1796754181234,
+      "minutes": 1.1,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The new test has one test with several assertions and does not cover other malformed ids such as -1, 1.5 or 01.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "A very large numeric id string passes the regex and is converted with Number, losing precision; it still answers 404 in practice.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-10",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "one",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-10-29dc8edb",
+      "end": "reviewed",
+      "startedMs": 1796754201238,
+      "endedMs": 1796754255651,
+      "minutes": 0.9,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "Non-numeric ids are coerced to 0 to reach the 400 branch, which is slightly indirect but correct.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "Tests call handleApi directly and do not exercise the HTTP server path.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-11",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "one",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-11-29dc8edb",
+      "end": "reviewed",
+      "startedMs": 1796754211743,
+      "endedMs": 1796754293066,
+      "minutes": 1.4,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "The route rejects positive integers written with leading zeros.",
+              "scenario": "After creating task 1, GET /api/tasks/01 returns 400 even though 01 represents the existing id."
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-12",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "one",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-12-29dc8edb",
+      "end": "reviewed",
+      "startedMs": 1796754221158,
+      "endedMs": 1796754296821,
+      "minutes": 1.3,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-13",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "heading",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-13-541cfc96",
+      "end": "reviewed",
+      "startedMs": 1796754275657,
+      "endedMs": 1796754386684,
+      "minutes": 1.9,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "",
+              "summary": "Browser check was done via HTTP against the running server (heading went from Tasks (2) to Tasks (4) after two POSTs to /tasks), not by clicking the form; my two test tasks remain in the dev server's in-memory list.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/page.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-14",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "heading",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-14-541cfc96",
+      "end": "reviewed",
+      "startedMs": 1796754316828,
+      "endedMs": 1796754389640,
+      "minutes": 1.2,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/page.test.ts",
+              "summary": "The test checks renderPage only, not the add-through-form flow end to end.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/page.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-15",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "heading",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-15-541cfc96",
+      "end": "reviewed",
+      "startedMs": 1796754329999,
+      "endedMs": 1796754471496,
+      "minutes": 2.4,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/page.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-16",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "heading",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-16-541cfc96",
+      "end": "reviewed",
+      "startedMs": 1796754409847,
+      "endedMs": 1796754552744,
+      "minutes": 2.4,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/page.ts",
+        "test/page.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-17",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "duplicate",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-17-f5dcb7fd",
+      "end": "reviewed",
+      "startedMs": 1796754421148,
+      "endedMs": 1796754506501,
+      "minutes": 1.4,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/tasks.test.ts",
+              "summary": "No store-level test for add returning undefined on a duplicate, and no test of the page form's duplicate path; only the API test covers it.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "The API now calls parseTitle before store.add, so the title is parsed twice; fine but slightly redundant.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-18",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "duplicate",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-18-f5dcb7fd",
+      "end": "reviewed",
+      "startedMs": 1796754455999,
+      "endedMs": 1796754509131,
+      "minutes": 0.9,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/tasks.test.ts",
+              "summary": "No store-level test asserts that store.add returns undefined for a duplicate; only the API test covers it indirectly.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "test/page.test.ts",
+              "summary": "The page form's duplicate path (POST /tasks redirecting with 303 and adding nothing) is untested; it works because server.ts ignores store.add's result.",
+              "scenario": ""
+            },
+            {
+              "severity": "minor",
+              "file": "src/api.ts",
+              "summary": "The API distinguishes 400 from 409 by re-parsing the title; correct, but a bit indirect.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-19",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "duplicate",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-19-f5dcb7fd",
+      "end": "reviewed",
+      "startedMs": 1796754491665,
+      "endedMs": 1796754588316,
+      "minutes": 1.6,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-20",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "duplicate",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-20-f5dcb7fd",
+      "end": "reviewed",
+      "startedMs": 1796754529136,
+      "endedMs": 1796754623346,
+      "minutes": 1.6,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "src/tasks.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 3,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-21",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "health",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-21-8a0d1b74",
+      "end": "reviewed",
+      "startedMs": 1796754540228,
+      "endedMs": 1796754626239,
+      "minutes": 1.4,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The health test calls handleApi directly and does not exercise the HTTP server path.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 1,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-22",
+      "builder": "claude",
+      "reviewer": "claude",
+      "tier": "small",
+      "task": "health",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-22-8a0d1b74",
+      "end": "reviewed",
+      "startedMs": 1796754572751,
+      "endedMs": 1796754659758,
+      "minutes": 1.5,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": [
+            {
+              "severity": "minor",
+              "file": "test/api.test.ts",
+              "summary": "The test calls handleApi directly and does not exercise the HTTP server route, though server.ts forwards all /api/ paths to handleApi so the route works.",
+              "scenario": ""
+            }
+          ]
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 1,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-23",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "health",
+      "repeat": 0,
+      "host": "local",
+      "runId": "todo-eval-te-23-8a0d1b74",
+      "end": "reviewed",
+      "startedMs": 1796754608323,
+      "endedMs": 1796754683023,
+      "minutes": 1.2,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 1,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    },
+    {
+      "issue": "TE-24",
+      "builder": "claude",
+      "reviewer": "codex",
+      "tier": "small",
+      "task": "health",
+      "repeat": 1,
+      "host": "local",
+      "runId": "todo-eval-te-24-8a0d1b74",
+      "end": "reviewed",
+      "startedMs": 1796754646243,
+      "endedMs": 1796754726062,
+      "minutes": 1.3,
+      "builderTurns": 1,
+      "checks": 1,
+      "failedChecks": 0,
+      "reviewCount": 1,
+      "oneRound": true,
+      "firstReviewPassed": true,
+      "blockingFindings": 0,
+      "reviews": [
+        {
+          "name": "review-1",
+          "pass": true,
+          "blocking": [],
+          "minor": []
+        }
+      ],
+      "changedFiles": [
+        "src/api.ts",
+        "test/api.test.ts"
+      ],
+      "correct": true,
+      "check": {
+        "exit": 0,
+        "hidden": {
+          "passed": 1,
+          "failed": 0
+        },
+        "failedTests": []
+      }
+    }
+  ]
+}

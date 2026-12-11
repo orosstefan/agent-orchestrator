@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "run-protocol",
+  "sourceRoot": "packages/run-protocol/src",
+  "targets": {
+    "format": {
+      "command": "oxfmt --check packages/run-protocol",
+      "options": { "forwardAllArgs": false }
+    },
+    "lint": {
+      "command": "oxlint packages/run-protocol/src packages/run-protocol/tests",
+      "options": { "forwardAllArgs": false }
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p packages/run-protocol && tsc --noEmit -p packages/run-protocol/tests",
+      "options": { "forwardAllArgs": false }
+    },
+    "test": {
+      "command": "vitest run ${OR_CPUS:+--maxWorkers=$OR_CPUS} ${NX_BASE:+--changed \"$NX_BASE\" --passWithNoTests} --root packages/run-protocol"
+    },
+    "check": { "executor": "nx:noop", "dependsOn": ["format", "lint", "typecheck", "test"] }
+  }
+}

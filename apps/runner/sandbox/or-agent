@@ -1,0 +1,377 @@
+#!/bin/bash
+# The builder's, reviewer's, and resolver's interactive Claude Code or Codex, run in the run's Herdr tab
+# (`ctrl run agent` on the host, through docker exec -it) and handed turns by the runner.
+#
+# or-sandbox task start writes a turn's /workspace/runs/<turn>.turn (JSON: role, agent, cwd,
+# fresh, and a review's verdict file) and <turn>.prompt, then queues it with `or-agent queue`. A
+# turn is done when the CLI finishes answering: Claude Code's Stop hook and Codex's notify call
+# `or-agent done`, which writes <turn>.result.json and <turn>.exit. The runner waits for the exit.
+#
+#   or-agent queue <role> <turn> adds a written turn to the role's queue
+#   or-agent next <role>         the next turn not started yet: "<turn> new|continue", or nothing
+#   or-agent prompt <turn>       the turn's prompt, which the tab pastes into a running CLI
+#   or-agent live <role>         succeeds while the role's CLI runs
+#   or-agent run <role> <turn>   starts the CLI on the turn, in the foreground, until it exits
+#   or-agent begin <role> <turn> marks a turn pasted into the running CLI as started
+#   or-agent resume <role>       starts the role's CLI again in its last session, with no turn
+#   or-agent end <role>          stops the role's CLI, before a turn that needs a new session
+#   or-agent submitted           Claude Code's UserPromptSubmit hook: keeps the prompt for the turn's end
+#   or-agent done [json]         the CLIs' end-of-turn hook: Claude's JSON on stdin, Codex's as $1;
+#                                it adds the turn's model, tokens, and duration from the CLI's session
+#                                log to <turn>.result.json, and copies the log to
+#                                logs/sessions/<turn>.<claude|codex>.jsonl;
+#                                a turn the person typed is counted in /workspace/agents/<role>/person-turns,
+#                                and a builder one is kept with its text in agents/builder/requests (JSON lines);
+#                                so is a queued turn marked as the person's (ctrl run ask)
+set -uo pipefail
+# OR_WORKSPACE moves /workspace, for or-sandbox's tests on the host.
+workspace="${OR_WORKSPACE:-/workspace}"
+runs="$workspace/runs"
+
+none='{}'
+dir() { echo "$workspace/agents/$1"; }
+turn_field() { jq -r ".$2 // empty" "$runs/$1.turn"; }
+pid_live() { [ -s "$1/pid" ] && kill -0 "$(cat "$1/pid")" 2>/dev/null; }
+# A person's turn queued with ctrl run ask starts where the branch is when it is handed over, which
+# the runner's watch compares the turn's end with, as the prompt-submit hook records for a typed one.
+person_start() { # role dir, turn
+  [ "$(turn_field "$2" person)" = true ] || return 0
+  local head
+  head="$(git -C "$(turn_field "$2" cwd)" rev-parse HEAD 2>/dev/null)" && echo "$head" > "$1/turn-start"
+  return 0
+}
+
+# Writes a turn's result once; later calls for the same turn change nothing. The usage is a JSON
+# object of the turn's model, tokens, and duration, {} when its session log could not be read.
+finish() { # turn, exit, session, last message, usage
+  [ -e "$runs/$1.exit" ] && return 0
+  jq -n --arg session "$3" --arg last "$4" --argjson usage "${5:-$none}" \
+    '{session: $session, last: $last} + $usage' > "$runs/$1.result.json"
+  echo "$2" > "$runs/$1.exit"
+}
+
+# What a turn used, from its session log, as one JSON object: model, input_tokens, output_tokens,
+# cache_read_tokens, cache_write_tokens (input_tokens counts what is not cached), duration_ms.
+# Fields the log does not hold are left out. Prints nothing when the log has no such turn yet.
+
+# Claude Code's transcript: the turn is the entries from the last user entry of the prompt_id
+# to the next user entry the person typed.
+# A streamed message repeats in several entries with one message.id and one usage: counted once.
+claude_turn() { # transcript, prompt_id
+  jq -s --arg pid "$2" '
+    def ms: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 * 1000;
+    def typed: .message.content | if type == "string" then true
+      else any(.[]?; .type != "tool_result") end;
+    ([to_entries[] | select(.value.type == "user" and (.value.promptId // "") == $pid
+        and (.value | typed)) | .key] | last) as $i
+    | if $i == null or $pid == "" then empty else
+      .[$i:] as $rest
+      | ([$rest | to_entries[] | select(.key > 0 and .value.type == "user" and (.value | typed))
+          | .key] | first // ($rest | length)) as $n
+      | $rest[:$n] as $t
+      | [$t[] | select(.type == "assistant" and .message.usage != null)] as $a
+      | if ($a | length) == 0 then empty else
+        ($a | reduce .[] as $e ({}; .[$e.message.id // $e.uuid] = $e.message.usage) | [.[]]) as $u
+        | ([$t[].timestamp | select(. != null)]) as $ts
+        | {
+            model: ([$a[].message.model | select(. != null and . != "<synthetic>")] | last),
+            input_tokens: ($u | map(.input_tokens // 0) | add),
+            output_tokens: ($u | map(.output_tokens // 0) | add),
+            cache_read_tokens: ($u | map(.cache_read_input_tokens // 0) | add),
+            cache_write_tokens: ($u | map(.cache_creation_input_tokens // 0) | add),
+            duration_ms: (([$t[] | select(.type == "system" and .subtype == "turn_duration")
+                | .durationMs] | last)
+              // (if ($ts | length) > 1 then (($ts | last | ms) - ($ts | first | ms)) else null end))
+          }
+        | with_entries(select(.value != null))
+      end
+    end' "$1" 2>/dev/null
+}
+
+# Codex's rollout log: the turn_context entry of the turn_id gives the model, the last
+# token_usage_record of it the tokens, else the growth of the running total between the events
+# before the turn and its end; its task_complete entry the duration.
+codex_turn() { # rollout file, turn id
+  jq -s --arg t "$2" '
+    def p: .payload // .;
+    def kind: p.type // .type;
+    def zero: {input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0};
+    . as $all
+    | ([range(0; length) as $n | $all[$n] | select(kind == "turn_context" and p.turn_id == $t) | $n]
+        | first) as $start
+    | if $start == null then empty else
+      ([range(0; length) as $n | $all[$n] | select(kind == "task_complete" and p.turn_id == $t) | $n]
+        | last) as $end
+      | ($all[$start:] | map(select(kind == "turn_context" and p.turn_id == $t))
+          | last | p.model) as $model
+      | ([$all[] | select(kind == "token_usage_record" and p.turn_id == $t)
+          | p.turn_token_usage | select(. != null)] | last) as $record
+      | def total($upto): [range(0; $upto) as $n | $all[$n] | select(kind == "token_count")
+          | p.info.total_token_usage | select(. != null)] | last // zero;
+        (if $record != null then $record
+         elif ([$all[] | select(kind == "token_count") | p.info.total_token_usage
+             | select(. != null)] | length) == 0 then null
+         else
+           total(if $end == null then ($all | length) else $end + 1 end) as $after
+           | total($start) as $before
+           | $after | with_entries(.value -= ($before[.key] // 0))
+         end) as $u
+      | ([$all[] | select(kind == "task_complete" and p.turn_id == $t) | p.duration_ms] | last) as $d
+      | {model: $model}
+        + (if $u == null then {} else {
+            input_tokens: ((($u.input_tokens // 0) - ($u.cached_input_tokens // 0)) | if . < 0 then 0 else . end),
+            output_tokens: ($u.output_tokens // 0),
+            cache_read_tokens: ($u.cached_input_tokens // 0),
+            cache_write_tokens: ($u.cache_write_input_tokens // 0)
+          } end)
+        + {duration_ms: $d}
+      | with_entries(select(.value != null))
+    end' "$1" 2>/dev/null
+}
+
+# The Codex rollout log of a thread.
+codex_log() { # thread id
+  local home="${CODEX_HOME:-$HOME/.codex}"
+  compgen -G "$home/sessions/*/*/*/rollout-*-$1.jsonl" >/dev/null || return 0
+  ls -t "$home"/sessions/*/*/*/rollout-*-"$1".jsonl | head -n 1
+}
+
+# The turn's usage JSON on stdout, and its session log copied to logs/sessions/. The log may lag
+# the hook: retried for up to 2 s until the turn is in it.
+record_turn() { # turn, agent, log file, id of the turn in the log (prompt or turn id)
+  local usage="" file="$3" n
+  for n in $(seq 1 10); do
+    if [ "$2" = claude ]; then
+      [ -n "$file" ] && usage="$(claude_turn "$file" "$4")"
+    else
+      [ -z "$file" ] && file="$(codex_log "$5")"
+      [ -n "$file" ] && usage="$(codex_turn "$file" "$4")"
+    fi
+    [ -n "$usage" ] && break
+    sleep 0.2
+  done
+  if [ -n "$file" ] && [ -f "$file" ]; then
+    mkdir -p "$workspace/logs/sessions"
+    cp "$file" "$workspace/logs/sessions/$1.$2.jsonl" 2>/dev/null
+  fi
+  echo "${usage:-$none}"
+}
+
+# Whether the checkout brings Codex hooks of its own: in .codex/ of its folder, of its worktree, or
+# of the primary checkout a linked worktree shares, where Codex also looks.
+project_hooks() { # cwd
+  local dir status common
+  common="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  for dir in "$1" "$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" "${common%/.git}"; do
+    # ~/.codex is the user's own config, which the runner writes.
+    [ -n "$dir" ] && [ "$dir" != "$HOME" ] || continue
+    if [ -e "$dir/.codex/hooks.json" ]; then
+      # Any hook command counts; a file that does not parse might hold one.
+      jq -e 'any(.. | objects; has("command"))' "$dir/.codex/hooks.json" > /dev/null 2>&1
+      status=$?
+      [ "$status" = 1 ] || return 0
+    fi
+    grep -qsE '^[[:space:]]*(\[\[?hooks[].]|hooks[[:space:]]*=)' "$dir/.codex/config.toml" && return 0
+  done
+  return 1
+}
+
+# The CLIs start without first-run dialogs and trust the turn's folder.
+seed() { # agent, cwd
+  if [ "$1" = claude ]; then
+    mkdir -p "$HOME/.claude"
+    local config="$HOME/.claude.json"
+    [ -s "$config" ] || echo '{}' > "$config"
+    jq --arg cwd "$2" '.hasCompletedOnboarding = true | .bypassPermissionsModeAccepted = true
+      | .projects[$cwd] += {hasTrustDialogAccepted: true, hasCompletedProjectOnboarding: true}' \
+      "$config" > "$config.new" && mv "$config.new" "$config"
+    jq -n '{hooks: {Stop: [{hooks: [{type: "command", command: "or-agent done"}]}],
+        UserPromptSubmit: [{hooks: [{type: "command", command: "or-agent submitted"}]}]},
+      skipDangerousModePermissionPrompt: true}' > "$HOME/.claude/settings.json"
+  else
+    mkdir -p "$HOME/.codex"
+    local config="$HOME/.codex/config.toml"
+    [ -f "$config" ] || printf '%s\n' 'check_for_update_on_startup = false' 'notify = ["or-agent", "done"]' > "$config"
+    # Codex's prompt-submit hook, as Claude Code's, tells the runner where the branch was when a
+    # turn started.
+    grep -qF "[features]" "$config" || printf '\n[features]\ncodex_hooks = true\n' >> "$config"
+    jq -n '{hooks: {UserPromptSubmit: [{hooks: [{type: "command", command: "or-agent submitted"}]}]}}' \
+      > "$HOME/.codex/hooks.json"
+    grep -qF "[projects.\"$2\"]" "$config" \
+      || printf '\n[projects."%s"]\ntrust_level = "trusted"\n' "$2" >> "$config"
+  fi
+}
+
+case "${1:-}" in
+  queue)
+    mkdir -p "$(dir "$2")"
+    echo "$3" >> "$(dir "$2")/queue"
+    ;;
+
+  next)
+    queue="$(dir "$2")/queue"
+    [ -f "$queue" ] || exit 0
+    while read -r turn; do
+      [ -e "$runs/$turn.started" ] && continue
+      [ "$(turn_field "$turn" fresh)" = true ] && echo "$turn new" || echo "$turn continue"
+      exit 0
+    done < "$queue"
+    ;;
+
+  prompt) cat "$runs/$2.prompt" ;;
+
+  live) pid_live "$(dir "$2")" ;;
+
+  begin)
+    d="$(dir "$2")"
+    touch "$runs/$3.started"
+    echo "$3" > "$d/current"
+    person_start "$d" "$3"
+    ;;
+
+  end)
+    d="$(dir "$2")"
+    pid_live "$d" || exit 0
+    kill "$(cat "$d/pid")"
+    for _ in $(seq 1 50); do pid_live "$d" || exit 0; sleep 0.1; done
+    kill -9 "$(cat "$d/pid")" 2>/dev/null
+    ;;
+
+  run|resume)
+    role="$2" d="$(dir "$2")"
+    if [ "$1" = resume ]; then
+      # The CLI again, in the role's last session and without a turn: after the runner stopped it
+      # to keep the person's requests out of a resolution.
+      turn="$(cat "$d/current" 2>/dev/null)" session="$(cat "$d/session" 2>/dev/null)" prompt=""
+      [ -n "$turn" ] && [ -n "$session" ] || exit 0
+    else
+      turn="$3" prompt="$(cat "$runs/$3.prompt")"
+      touch "$runs/$turn.started"
+      echo "$turn" > "$d/current"
+      person_start "$d" "$turn"
+      # A builder turn after its CLI exited resumes the role's last session.
+      session=""
+      [ "$(turn_field "$turn" fresh)" = true ] || session="$(cat "$d/session" 2>/dev/null)"
+    fi
+    agent="$(turn_field "$turn" agent)" cwd="$(turn_field "$turn" cwd)"
+    seed "$agent" "$cwd"
+    export OR_ROLE="$role" DISABLE_AUTOUPDATER=1
+    # The runner's settings for the CLI, such as how long it retries a dropped connection.
+    while IFS= read -r setting; do
+      [ -n "$setting" ] && export "$setting"
+    done < <(jq -r '.env // {} | to_entries[] | "\(.key)=\(.value)"' "$runs/$turn.turn" 2>/dev/null)
+    # The run's starting commit: Nx checks what changed since it, the working tree included.
+    nx_base="$(turn_field "$turn" nxBase)"
+    unset NX_HEAD
+    if [ -n "$nx_base" ]; then export NX_BASE="$nx_base"; else unset NX_BASE; fi
+    if [ "$agent" = claude ]; then
+      # The subscription login the runner left for this role, not an API key.
+      CLAUDE_CODE_OAUTH_TOKEN="$(cat "$HOME/.or/claude-token")"
+      export CLAUDE_CODE_OAUTH_TOKEN
+      unset ANTHROPIC_API_KEY
+      command=(claude --permission-mode bypassPermissions)
+      [ -n "$session" ] && command+=(--resume "$session")
+    else
+      # The container is the sandbox; Codex's own Linux sandbox cannot run inside Docker.
+      command=(codex)
+      [ -n "$session" ] && command+=(resume "$session")
+      command+=(--dangerously-bypass-approvals-and-sandbox)
+      # The bypass runs only the runner's own hook in ~/.codex, so never with hooks the checkout
+      # brings: Codex then asks for their review instead of running them.
+      project_hooks "$cwd" || command+=(--dangerously-bypass-hook-trust)
+    fi
+    cd "$cwd" || exit 1
+    # In the foreground, on the tab's terminal; its pid lets `or-agent end` stop it.
+    bash -c 'echo $$ > "$0"; exec "$@"' "$d/pid" "${command[@]}" ${prompt:+"$prompt"}
+    code=$?
+    rm -f "$d/pid"
+    [ "$1" = resume ] && exit "$code"
+    # The CLI exited before it finished the turn: the turn failed.
+    current="$(cat "$d/current" 2>/dev/null)"
+    if [ -n "$current" ] && [ ! -e "$runs/$current.exit" ]; then
+      finish "$current" "$([ "$code" = 0 ] && echo 1 || echo "$code")" "$session" \
+        "$agent exited (code $code) before it finished the turn."
+    fi
+    exit "$code"
+    ;;
+
+  submitted)
+    role="${OR_ROLE:-}"
+    [ -n "$role" ] || exit 0
+    d="$(dir "$role")"
+    mkdir -p "$d"
+    jq -r '.prompt // empty' > "$d/submitted"
+    # The branch's commit when the turn starts: what the runner compares the turn's end with.
+    git rev-parse HEAD > "$d/turn-start" 2>/dev/null
+    exit 0
+    ;;
+
+  done)
+    role="${OR_ROLE:-}"
+    [ -n "$role" ] || exit 0
+    d="$(dir "$role")"
+    mkdir -p "$d"
+    if [ $# -ge 2 ]; then
+      # Codex: one call per finished turn, also for its own title-naming thread, which has no turn.
+      event="$2"
+      [ "$(jq -r '.type' <<<"$event")" = agent-turn-complete ] || exit 0
+      [ -n "$(jq -r '.["turn-id"] // empty' <<<"$event")" ] || exit 0
+      jq -e '.["last-assistant-message"] // "" | fromjson? | objects | has("title")' <<<"$event" >/dev/null && exit 0
+      session="$(jq -r '.["thread-id"] // empty' <<<"$event")"
+      agent=codex log="" turn_key="$(jq -r '.["turn-id"]' <<<"$event")"
+      last="$(jq -r '.["last-assistant-message"] // ""' <<<"$event")"
+      asked="$(jq -r '[.["input-messages"][]? | if type == "string" then . else (.text // empty) end] | join("\n")' <<<"$event")"
+    else
+      event="$(cat)"
+      session="$(jq -r '.session_id // empty' <<<"$event")"
+      last="$(jq -r '.last_assistant_message // ""' <<<"$event")"
+      # The prompt UserPromptSubmit kept, or the last user entry of the transcript, which may lag
+      # the hook a little.
+      asked="$(cat "$d/submitted" 2>/dev/null)"
+      transcript="$(jq -r '.transcript_path // empty' <<<"$event")"
+      agent=claude log="$transcript" turn_key="$(jq -r '.prompt_id // empty' <<<"$event")"
+      if [ -z "$asked" ] && [ -n "$transcript" ]; then
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+          asked="$(jq -rs '[.[] | select(.type == "user" and (.isMeta | not))
+            | .message.content | if type == "string" then . else ([.[]? | select(.type == "text") | .text] | join("\n")) end
+            | select(. != "")] | last // empty' "$transcript" 2>/dev/null)"
+          [ -n "$asked" ] && break
+          sleep 0.2
+        done
+      fi
+      rm -f "$d/submitted"
+    fi
+    # The branch's commit when this turn ended, and when it started (empty when the agent's
+    # start hook did not run); a turn the person typed records both for the runner's watch.
+    ended="$(git rev-parse HEAD 2>/dev/null)"
+    started="$(cat "$d/turn-start" 2>/dev/null)"
+    rm -f "$d/turn-start"
+    [ -n "$session" ] && echo "$session" > "$d/session"
+    current="$(cat "$d/current" 2>/dev/null)"
+    person=1
+    if [ -n "$current" ] && [ ! -e "$runs/$current.exit" ]; then
+      usage="$(record_turn "$current" "$agent" "$log" "$turn_key" "$session")"
+      finish "$current" 0 "$session" "$(tail -c 1500 <<<"$last")" "$usage"
+      # A request sent with ctrl run ask is queued like the runner's turns, but it is the person's.
+      if [ "$(turn_field "$current" person)" = true ]; then
+        asked="$(cat "$runs/$current.prompt")"
+      else
+        person=""
+      fi
+    fi
+    if [ -n "$person" ]; then
+      # A turn the person typed between the runner's turns. Once the PR is open, a builder turn
+      # like this that leaves changes goes through the checks and review to the PR.
+      at="$(date -u +%FT%TZ)"
+      echo "$started" >> "$d/person-turn-starts"
+      echo "$ended" >> "$d/person-turn-ends"
+      echo "$at" >> "$d/person-turns"
+      if [ "$role" = builder ] && [ -n "${asked//[[:space:]]/}" ]; then
+        jq -cn --arg at "$at" --arg text "$asked" '{at: $at, text: $text}' >> "$d/requests"
+      fi
+    fi
+    exit 0
+    ;;
+
+  *) echo "usage: or-agent queue|next|prompt|live|run|begin|end|submitted|done …" >&2; exit 2 ;;
+esac

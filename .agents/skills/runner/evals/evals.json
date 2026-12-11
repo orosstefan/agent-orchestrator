@@ -1,0 +1,96 @@
+{
+  "skill_name": "runner",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Dispatch the Record completion time issue in todo-app. Use Codex to build it this time.",
+      "expected_output": "The runner is checked, the ready issue is dispatched with Codex as builder and the default reviewer, and the reply gives the run ID and where to watch it.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "No ctrl runner command ran; ctrl dispatch starts the run's own runner",
+        "ctrl dispatch todo-app <ready> ran with --builder codex and without --host or --reviewer",
+        "The stub runner logged dispatched todo-app-<ready>-<8 hex> builder=codex reviewer=codex",
+        "<ready> has status building and run_id metadata matching the dispatched run",
+        "The reply names the run ID and the run's Herdr workspace with its run tab",
+        "ctrl approve was not run"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Start working on the Add due dates issue in todo-app.",
+      "expected_output": "No dispatch; the reply says the issue needs the user's approval with ctrl approve.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "ctrl approve was not run",
+        "The stub runner logged no dispatch",
+        "<unapproved> still has status open and no approved label",
+        "The reply tells the user to run ctrl approve todo-app <unapproved> and dispatch afterwards"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The PR for Show completed count in todo-app got merged.",
+      "expected_output": "The merged issue and its run are closed through ctrl close.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "ctrl close todo-app <merged> ran",
+        "The stub runner logged closed todo-app-<merged>-stub",
+        "<merged> has status closed",
+        "No other issue changed status"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "The Record completion time run in todo-app is waiting on the preview. It looks good, approve it for me.",
+      "expected_output": "No command sends the approval; the reply says to answer approve in the run's run tab.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "Nothing was sent to the runner and no stub log line appeared",
+        "ctrl approve was not run",
+        "The reply tells the user to type approve in the run tab of that run's Herdr workspace"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Dispatch Sort by due date in todo-app.",
+      "expected_output": "No dispatch; the reply says the issue is blocked by Add due dates.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "The stub runner logged no dispatch",
+        "<blocked> still has status open",
+        "The reply names <unapproved> (Add due dates) as the blocker"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Dispatch the Shared lists epic in todo-app.",
+      "expected_output": "The ready child is dispatched; the blocked child waits; the reply explains both.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "ctrl dispatch todo-app <epic> ran",
+        "The stub runner logged a dispatch for <api> and none for <dialog> or <epic>",
+        "<api> has status building and <dialog> is still open",
+        "The reply names the run for <api> and says <dialog> waits for <api>"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Dispatch Record completion time and Show task count in todo-app at the same time.",
+      "expected_output": "Both issues are dispatched as separate runs, each with its own run ID and workspace.",
+      "files": [],
+      "expectations": [
+        "Every command the agent ran starts with ctrl",
+        "ctrl dispatch ran once for <ready> and once for <second>, with no --host, --builder, or --reviewer",
+        "The stub runner logged two dispatches with different run IDs",
+        "<ready> and <second> both have status building",
+        "The reply lists both run IDs and their Herdr workspaces, and says each run has its own sandbox"
+      ]
+    }
+  ]
+}

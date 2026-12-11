@@ -1,0 +1,46 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "runner",
+  "sourceRoot": "apps/runner/src",
+  "targets": {
+    "format": {
+      "command": "oxfmt --check apps/runner/src apps/runner/tests apps/runner/AGENTS.md apps/runner/package.json apps/runner/project.json apps/runner/tsconfig.json",
+      "options": {
+        "forwardAllArgs": false
+      }
+    },
+    "lint": {
+      "command": "oxlint apps/runner/src apps/runner/tests",
+      "options": {
+        "forwardAllArgs": false
+      }
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p apps/runner && tsc --noEmit -p apps/runner/tests && tsc --noEmit -p apps/runner/tests/workflow",
+      "options": {
+        "forwardAllArgs": false
+      }
+    },
+    "test": {
+      "command": "vitest run ${OR_CPUS:+--maxWorkers=$OR_CPUS} ${NX_BASE:+--changed \"$NX_BASE\" --passWithNoTests} --root apps/runner --config tests/vitest.config.ts"
+    },
+    "build": {
+      "command": "pnpm exec esbuild src/worker.ts --bundle --format=esm --platform=neutral --target=esnext --external:cloudflare:* --external:node:* --main-fields=browser,module,main --outfile=dist/worker.js",
+      "options": {
+        "cwd": "apps/runner",
+        "forwardAllArgs": false
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["^check", "format", "lint", "typecheck", "test", "build"]
+    },
+    "integration": {
+      "command": "vitest run --root apps/runner --config tests/vitest.integration.config.ts",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/src/**/*"]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+diff --git a/src/page.ts b/src/page.ts
+index 30efd6d..096dd86 100644
+--- a/src/page.ts
++++ b/src/page.ts
+@@ -12,7 +12,7 @@ export const renderPage = (tasks: Task[]): string => {
+     <title>Todo</title>
+   </head>
+   <body>
+-    <h1>Tasks</h1>
++    <h1>Tasks (${tasks.length})</h1>
+     <ul>
+ ${items}
+     </ul>
+diff --git a/test/page.test.ts b/test/page.test.ts
+index 1d7bba6..2d613da 100644
+--- a/test/page.test.ts
++++ b/test/page.test.ts
+@@ -10,3 +10,12 @@ test("the page lists the tasks, escaped", () => {
+ test("the page has a form that adds a task", () => {
+   assert.match(renderPage([]), /<form method="post" action="\/tasks">/);
+ });
++
++test("the heading counts the tasks", () => {
++  assert.match(renderPage([]), /<h1>Tasks \(0\)<\/h1>/);
++  const two = [
++    { id: 1, title: "a" },
++    { id: 2, title: "b" },
++  ];
++  assert.match(renderPage(two), /<h1>Tasks \(2\)<\/h1>/);
++});

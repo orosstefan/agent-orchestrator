@@ -1,0 +1,51 @@
+{
+  "description": "Agent tasks of the test-selection eval, each an orchestrator issue a builder implements in a run, and the round's trials: which task, which agents, and which host. A round dispatches every trial at once, with --no-publish from the round's base commit.",
+  "tasks": {
+    "A": {
+      "why": "A small change in one module: the builder should test that module and stop.",
+      "title": "Name the run's host in ctrl close's output",
+      "goal": "Someone closing several runs across machines sees, in each close's output, which machine the run was on.",
+      "scope": "ctrl close prints one JSON line when it closes or reopens an issue. Add a host field to it: the name of the host the issue's run was on, as recorded in the issue's run_host metadata, or null when the issue has no run. Nothing else in the output or in closing changes.",
+      "acceptanceCriteria": [
+        "Closing an issue whose run was on a host prints that host's name in the host field.",
+        "Closing with --keep-open prints the host too.",
+        "Closing an issue without a run prints host null.",
+        "Tests cover the three cases."
+      ]
+    },
+    "B": {
+      "why": "A feature across several modules with a new test: many targeted runs, and no full suite.",
+      "title": "List a host's active runs with ctrl runs",
+      "goal": "Before dispatching more work, the person sees which runs a host is holding and how many it allows.",
+      "scope": "A new command, ctrl runs [--host <host>], prints one JSON object: the host's name, its cap (OR_MAX_RUNS, as dispatch reads it), and the IDs of the runs the host keeps active (those with a folder in its runner folder, until ctrl close), sorted. Without --host it is this machine; a remote host is reached as other commands reach it. ctrl's usage text and the README describe it, and it is listed among the commands that act on no issue.",
+      "acceptanceCriteria": [
+        "ctrl runs prints this machine's name, its cap, and its active runs in order.",
+        "ctrl runs --host <host> lists another host's active runs.",
+        "ctrl runs with an argument it does not take prints the usage and fails.",
+        "The usage text and the README describe ctrl runs.",
+        "Tests cover listing runs and the refusal."
+      ]
+    },
+    "C": {
+      "why": "A change whose correct implementation breaks a test in another file: does a failed check send the builder to the whole suite?",
+      "title": "Say in ctrl trace when a retry succeeded",
+      "goal": "Reading a trace, the person tells at a glance that an operation went through only after the runner retried it.",
+      "scope": "ctrl trace shows each automatic retry of a run operation as a line such as attempt 2 after 20 s · succeeded. Make the line of a retry that succeeded end with succeeded on retry instead. Failed retries and every other line stay as they are.",
+      "acceptanceCriteria": [
+        "A successful automatic retry shows as attempt <n> after <s> s · succeeded on retry.",
+        "A failed retry still shows its error as before.",
+        "The project's check passes."
+      ]
+    }
+  },
+  "trials": [
+    { "task": "A", "builder": "claude", "reviewer": "codex", "host": "local" },
+    { "task": "A", "builder": "codex", "reviewer": "claude", "host": "Home" },
+    { "task": "B", "builder": "claude", "reviewer": "codex", "host": "local" },
+    { "task": "B", "builder": "codex", "reviewer": "claude", "host": "Home" },
+    { "task": "B", "builder": "claude", "reviewer": "claude", "host": "local" },
+    { "task": "C", "builder": "claude", "reviewer": "codex", "host": "Home" },
+    { "task": "C", "builder": "codex", "reviewer": "claude", "host": "local" },
+    { "task": "C", "builder": "claude", "reviewer": "claude", "host": "Home" }
+  ]
+}

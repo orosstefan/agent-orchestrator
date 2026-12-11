@@ -1,0 +1,13 @@
+diff --git a/src/close.ts b/src/close.ts
+index b6ee5ef..5688e23 100644
+--- a/src/close.ts
++++ b/src/close.ts
+@@ -84,7 +84,7 @@ const closeOf = async (
+   }) => void,
+   noteRun: (runId: string) => void,
+ ) => {
+-  const projectName = project.name;
++  const { name: projectName } = project;
+   if (typeof issue.metadata?.run_id === "string") noteRun(issue.metadata.run_id);
+   if (issue.status === "closed") throw new Error(`${issueId} is already closed.`);
+   const runId = issue.metadata?.run_id;

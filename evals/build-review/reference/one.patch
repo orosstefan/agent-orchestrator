@@ -1,0 +1,37 @@
+diff --git a/src/api.ts b/src/api.ts
+index b7b4f98..90e1430 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -7,6 +7,12 @@ export interface Reply {
+ 
+ /** Answers one request to the JSON API. `body` is the parsed JSON body, or null without one. */
+ export const handleApi = (store: TaskStore, method: string, path: string, body: unknown): Reply => {
++  const one = /^\/api\/tasks\/([^/]+)$/.exec(path);
++  if (one && method === "GET") {
++    if (!/^[1-9]\d*$/.test(one[1])) return { status: 400, body: { error: "A task id is a positive whole number." } };
++    const task = store.list().find((item) => item.id === Number(one[1]));
++    return task ? { status: 200, body: task } : { status: 404, body: { error: "No such task." } };
++  }
+   if (path === "/api/tasks" && method === "GET") return { status: 200, body: store.list() };
+   if (path === "/api/tasks" && method === "POST") {
+     const title = (body as { title?: unknown } | null)?.title;
+diff --git a/test/api.test.ts b/test/api.test.ts
+index af8d24d..d24edaa 100644
+--- a/test/api.test.ts
++++ b/test/api.test.ts
+@@ -17,3 +17,15 @@ test("the API rejects an empty task and unknown routes", () => {
+   assert.equal(handleApi(store, "POST", "/api/tasks", { title: " " }).status, 400);
+   assert.equal(handleApi(store, "GET", "/api/nothing", null).status, 404);
+ });
++
++test("the API answers one task by id", () => {
++  const store = createTaskStore();
++  store.add("Buy milk");
++  assert.deepEqual(handleApi(store, "GET", "/api/tasks/1", null), {
++    status: 200,
++    body: { id: 1, title: "Buy milk" },
++  });
++  assert.equal(handleApi(store, "GET", "/api/tasks/2", null).status, 404);
++  assert.equal(handleApi(store, "GET", "/api/tasks/abc", null).status, 400);
++  assert.equal(handleApi(store, "GET", "/api/tasks/0", null).status, 400);
++});

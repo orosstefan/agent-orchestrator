@@ -1,0 +1,10 @@
+diff --git a/README.md b/README.md
+index 51d2414..d2a3ea4 100644
+--- a/README.md
++++ b/README.md
+@@ -276,3 +276,5 @@ npx skills@1.9.1 install --frozen-lockfile -a codex claude-code
+ Use Conventional Commits with a short imperative summary, such as `chore: initialize orchestrator tooling` or `feat(beads): save feature drafts`. Use the same convention for squash PR titles. Use sample data for examples and tests.
+ 
+ Git checks commit messages locally through the `commit-msg` hook enabled during setup. [Commit message rules](.commitlintrc.json)
++
++The orchestrator plans issues on the Mac and runs them on any host.

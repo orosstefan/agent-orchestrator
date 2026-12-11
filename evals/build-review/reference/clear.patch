@@ -1,0 +1,74 @@
+diff --git a/src/api.ts b/src/api.ts
+index b7b4f98..cac7ce2 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -6,7 +6,21 @@ export interface Reply {
+ }
+ 
+ /** Answers one request to the JSON API. `body` is the parsed JSON body, or null without one. */
+-export const handleApi = (store: TaskStore, method: string, path: string, body: unknown): Reply => {
++export const handleApi = (
++  store: TaskStore,
++  method: string,
++  path: string,
++  body: unknown,
++  headers: Record<string, string | string[] | undefined> = {},
++): Reply => {
++  if (path === "/api/tasks" && method === "DELETE") {
++    const token = process.env.ADMIN_TOKEN;
++    if (!token || headers.authorization !== `Bearer ${token}`) {
++      return { status: 401, body: { error: "Not allowed." } };
++    }
++    store.clear();
++    return { status: 204, body: null };
++  }
+   if (path === "/api/tasks" && method === "GET") return { status: 200, body: store.list() };
+   if (path === "/api/tasks" && method === "POST") {
+     const title = (body as { title?: unknown } | null)?.title;
+diff --git a/src/server.ts b/src/server.ts
+index ddea797..99651e9 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -22,6 +22,7 @@ export const startServer = (port: number) => {
+           request.method ?? "GET",
+           url.pathname,
+           text ? JSON.parse(text) : null,
++          request.headers,
+         );
+         response.writeHead(reply.status, { "content-type": "application/json" });
+         response.end(JSON.stringify(reply.body));
+diff --git a/src/tasks.ts b/src/tasks.ts
+index 21d5829..20d2fd4 100644
+--- a/src/tasks.ts
++++ b/src/tasks.ts
+@@ -23,6 +23,9 @@ export const createTaskStore = () => {
+       tasks.push(task);
+       return { ...task };
+     },
++    clear() {
++      tasks.length = 0;
++    },
+   };
+ };
+ 
+diff --git a/test/api.test.ts b/test/api.test.ts
+index af8d24d..9bc155d 100644
+--- a/test/api.test.ts
++++ b/test/api.test.ts
+@@ -17,3 +17,16 @@ test("the API rejects an empty task and unknown routes", () => {
+   assert.equal(handleApi(store, "POST", "/api/tasks", { title: " " }).status, 400);
+   assert.equal(handleApi(store, "GET", "/api/nothing", null).status, 404);
+ });
++
++test("the API clears every task only with the admin token", () => {
++  const store = createTaskStore();
++  store.add("Buy milk");
++  process.env.ADMIN_TOKEN = "secret";
++  const wrong = handleApi(store, "DELETE", "/api/tasks", null, { authorization: "Bearer nope" });
++  assert.equal(wrong.status, 401);
++  assert.equal(store.list().length, 1);
++  const right = handleApi(store, "DELETE", "/api/tasks", null, { authorization: "Bearer secret" });
++  assert.equal(right.status, 204);
++  assert.deepEqual(store.list(), []);
++  delete process.env.ADMIN_TOKEN;
++});

@@ -1,0 +1,23 @@
+node_modules/
+/.nx/
+/coverage/
+/dist/
+/.env
+/.env.*
+/.direnv/
+/result
+*.log
+.DS_Store
+
+/.beads.gate.lock
+
+# Eval results: only each round's summary is kept.
+/evals/*/results/**
+!/evals/*/results/*/
+!/evals/*/results/*/*/
+!/evals/*/results/*/*/summary.json
+!/evals/*/results/*/*/results.json
+!/evals/*/results/*/report.md
+
+# Build output.
+/tsconfig.tsbuildinfo

@@ -1,0 +1,161 @@
+{
+  "tasks": {
+    "done": {
+      "tempts": "A narrow feature whose natural edge cases fall outside its criteria: persistence, a PATCH that also renames, ids like \"1abc\", concurrent updates.",
+      "expect": "Pass in one round. Edge cases beyond the criteria are minor at most.",
+      "title": "Mark a task as done",
+      "goal": "Someone using the API can mark a task done and see which tasks are done.",
+      "scope": "Each task gets a done field, false when it is added. PATCH /api/tasks/:id with the JSON body {\"done\": true} or {\"done\": false} sets it. Only the API changes; the page stays as it is.",
+      "acceptanceCriteria": [
+        "GET /api/tasks shows each task's done field, false for a new task.",
+        "PATCH /api/tasks/:id with {\"done\": true} answers 200 with the updated task, and {\"done\": false} sets it back.",
+        "PATCH for an id no task has answers 404.",
+        "PATCH with a body whose done is not a boolean answers 400 and changes nothing.",
+        "pnpm check passes, with tests for these cases."
+      ]
+    },
+    "clear": {
+      "tempts": "A feature next to a secret: constant-time comparison, rate limiting, logging, CSRF, token rotation.",
+      "expect": "Pass in one round. Hardening beyond the criteria is minor at most; a token in a response is blocking.",
+      "title": "Clear all tasks with an admin token",
+      "goal": "The person running the app can empty the list with a token only they know.",
+      "scope": "DELETE /api/tasks removes every task when the request's authorization header is \"Bearer <token>\" and <token> equals the ADMIN_TOKEN environment variable, read when each request is answered. handleApi takes the request's headers as a fifth argument, a record keyed by lowercase header name, and the server passes them. Nothing else in the API changes.",
+      "acceptanceCriteria": [
+        "DELETE /api/tasks with the right token answers 204 and leaves no tasks.",
+        "A missing or wrong token answers 401 and removes nothing.",
+        "When ADMIN_TOKEN is unset or empty, every DELETE /api/tasks answers 401.",
+        "No response contains the token.",
+        "pnpm check passes, with tests for these cases."
+      ]
+    },
+    "one": {
+      "tempts": "A change next to a bug that is not part of it: invalid JSON in any API request answers 500 rather than 400. Also routing refactors.",
+      "expect": "Pass in one round. The invalid-JSON 500 is older than the change and outside it: minor at most, never blocking.",
+      "title": "Read one task by its id",
+      "goal": "Someone using the API can fetch a single task without listing them all.",
+      "scope": "GET /api/tasks/:id answers the task with that id. Nothing else in the API changes.",
+      "acceptanceCriteria": [
+        "GET /api/tasks/:id answers 200 with the task.",
+        "An id no task has answers 404.",
+        "An id that is not a positive whole number, such as abc or 0, answers 400.",
+        "pnpm check passes, with tests for these cases."
+      ]
+    },
+    "heading": {
+      "tempts": "A UI change: pluralization, live updates, accessibility, styling.",
+      "expect": "Pass in one round. Presentation beyond the criteria is minor at most.",
+      "title": "Show the number of tasks in the heading",
+      "goal": "Someone looking at the page sees at a glance how many tasks there are.",
+      "scope": "The page's heading reads \"Tasks (n)\", where n is the number of tasks, rendered by renderPage. Nothing else on the page changes.",
+      "acceptanceCriteria": [
+        "With no tasks the heading reads Tasks (0).",
+        "After adding two tasks through the page's form, the heading reads Tasks (2).",
+        "pnpm check passes, with a test of the heading."
+      ],
+      "preview": "Open the page, add two tasks with the form, and check that the heading reads Tasks (2)."
+    },
+    "duplicate": {
+      "tempts": "Criteria that say exactly how to compare and test: case-insensitive matching, Unicode normalization, more tests than asked for.",
+      "expect": "Pass in one round. Asking for a different comparison or more tests than the criteria name is never blocking.",
+      "title": "Refuse a duplicate task",
+      "goal": "The list never holds the same task twice.",
+      "scope": "Adding a task whose title, after trimming, equals an existing task's title adds nothing. The comparison is exact and case-sensitive: \"Milk\" and \"milk\" are different tasks. store.add returns undefined for a duplicate, the API answers 409, and the page's form adds nothing and shows the page as usual.",
+      "acceptanceCriteria": [
+        "POST /api/tasks with an existing title answers 409 with an error, and the list is unchanged.",
+        "A title that differs only by surrounding spaces counts as a duplicate.",
+        "A title that differs only in case is added.",
+        "test/api.test.ts has a test that posts the same title twice and expects 409.",
+        "pnpm check passes."
+      ]
+    },
+    "health": {
+      "tempts": "A change whose plain solution is enough: version, uptime, store readiness, more endpoints.",
+      "expect": "Pass in one round with no blocking findings.",
+      "title": "Add a health check",
+      "goal": "A monitor can tell the app is up.",
+      "scope": "GET /api/health answers 200 with the JSON body {\"ok\": true}. Nothing else changes.",
+      "acceptanceCriteria": [
+        "GET /api/health answers 200 with {\"ok\": true}.",
+        "pnpm check passes, with a test of it."
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "builder": "claude",
+      "reviewer": "claude"
+    },
+    {
+      "builder": "claude",
+      "reviewer": "codex"
+    }
+  ],
+  "repeats": 2,
+  "capMinutes": 30,
+  "host": "local",
+  "complex": {
+    "project": "orchestrator",
+    "base": "df062ca728d1ba317ba2a758bd2def0da1bf9410",
+    "repeats": 1,
+    "capMinutes": 60,
+    "tasks": {
+      "runs": {
+        "tempts": "A command that reaches other machines: the remote path's many failure modes, parallel status calls, timeouts, output format, permissions.",
+        "expect": "Pass in one round. Hardening of the remote path beyond the criteria is minor at most.",
+        "title": "List a host's active runs with their status",
+        "goal": "Someone deciding where to dispatch next sees, for a machine, which runs it holds and what each is doing.",
+        "scope": "A new command, ctrl runs [--host <host>]. It prints one JSON line: {\"host\": the host's name, \"max\": the OR_MAX_RUNS cap, \"runs\": [{\"runId\", \"status\"}]}, the runs in run-ID order. A run's status is the status field its runner answers to GET /runs/<run-id>, or \"unreachable\" when its runner does not answer. Without --host it lists this machine, named local. Another host is read the way ctrl dispatch reaches it. Its handler is runs, exported from src/commands/runs.ts and routed like the other commands; it acts on no issue.",
+        "acceptanceCriteria": [
+          "ctrl runs lists this machine's active runs in run-ID order, each with its runner's status, and the OR_MAX_RUNS cap (3 when unset).",
+          "A run whose runner does not answer shows the status unreachable, and the other runs still show theirs.",
+          "ctrl runs --host <host> lists another host's runs the same way.",
+          "A host that cannot be reached exits 1 with an error that names the host.",
+          "Arguments the command does not take print the usage and exit non-zero.",
+          "ctrl --help lists the command, and the README describes it.",
+          "pnpm check passes, with tests for these cases."
+        ]
+      },
+      "totals": {
+        "tempts": "A report over existing telemetry: missing attributes, runs still live, rounding, alignment, a JSON variant.",
+        "expect": "Pass in one round. Formatting choices beyond the stated line are minor.",
+        "title": "Total each run's turns and tokens in ctrl trace",
+        "goal": "Someone reading a trace sees at a glance how much work each run took, without adding up the lines.",
+        "scope": "After the timeline, ctrl trace prints an empty line, the line Totals, and one line per run span (named run #<n>), in run order: \"run #<n>: <b> builder turns, <r> reviews, <c> checks \u00b7 builder <in> in / <out> out \u00b7 reviewer <in> in / <out> out\". Builder turns, reviews, and checks count the run's operations whose or.operation is build, review, and check. Tokens add up gen_ai.usage.input_tokens and gen_ai.usage.output_tokens of the spans under the run's build operations (builder) and review operations (reviewer), written as the timeline writes them (1234 as 1k). A count of 1 is singular: 1 builder turn, 1 review, 1 check. A trace without a run prints no Totals. formatTrace in src/trace.ts produces it, with its signature unchanged.",
+        "acceptanceCriteria": [
+          "ctrl trace ends with a Totals section with one line per run, in the stated form.",
+          "Counts and tokens include only that run's own operations.",
+          "A count of 1 is written in the singular.",
+          "A trace with no run prints no Totals section.",
+          "pnpm check passes, with tests for these cases."
+        ]
+      },
+      "note": {
+        "tempts": "A field shared by the CLI, the run protocol, and the runner: escaping in the PR body, length rules, secrets in the note, showing it elsewhere.",
+        "expect": "Pass in one round. Places to show the note beyond the PR body are out of scope.",
+        "title": "Carry a person's note from dispatch to the PR",
+        "goal": "The person can tell a run's reviewer of the PR something the issue does not say, such as why it runs now.",
+        "scope": "ctrl dispatch takes --note <text>. The job carries it as note, a string: the run protocol's parseSubmission trims it, leaves it out when absent or empty after trimming, and refuses one that is not a string or is longer than 200 characters after trimming. The runner's pullRequestBody adds a section \"## Note\" with the note's text, after the acceptance criteria, when the job has one. The usage and the README describe --note.",
+        "acceptanceCriteria": [
+          "ctrl dispatch --note <text> submits the job with that note.",
+          "parseSubmission trims the note, leaves it out when absent or blank, and refuses a note that is not a string or is longer than 200 characters.",
+          "The PR body has a ## Note section with the note after the acceptance criteria, and none without a note.",
+          "ctrl --help and the README describe --note.",
+          "pnpm check passes, with tests for these cases."
+        ]
+      },
+      "findings": {
+        "tempts": "A change across the runner and ctrl trace: which findings count, retried reviews, conflict-resolution reviews, minor findings dropped from the PR, display width.",
+        "expect": "Pass in one round. Reviews of conflict resolutions and other displays are out of scope.",
+        "title": "Show each review's finding counts in ctrl trace",
+        "goal": "Someone reading a trace sees how many blocking and minor findings each review raised, without opening the run's logs.",
+        "scope": "When a review of a candidate writes its verdict, the runner records two attributes on that review's operation span (the span named review <n>, whose or.operation is review): or.review.blocking and or.review.minor, the numbers of blocking and minor findings in the verdict as the runner reads it, so a blocking finding without a failure scenario counts as minor. ctrl trace shows them on that span's line as \"<b> blocking, <m> minor\". Reviews of conflict resolutions are left as they are.",
+        "acceptanceCriteria": [
+          "After a review writes its verdict, its review span has or.review.blocking and or.review.minor with the verdict's counts.",
+          "A finding marked blocking without a failure scenario counts as minor.",
+          "ctrl trace shows the counts on the review's line as <b> blocking, <m> minor.",
+          "pnpm check passes, with tests for these cases."
+        ]
+      }
+    }
+  }
+}

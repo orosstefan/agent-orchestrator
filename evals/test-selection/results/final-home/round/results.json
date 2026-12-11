@@ -1,0 +1,117 @@
+{
+  "base": "dd133b1cc3965f90c43a9ba52846e82ff813ab35",
+  "results": [
+    {
+      "issue": "EV-01",
+      "task": "A",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796742165319,
+      "endedMs": 1796744025520,
+      "minutes": 31,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [],
+        "reviewer": []
+      },
+      "testSeconds": 0,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-02",
+      "task": "B",
+      "builder": "codex",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "reviewed",
+      "startedMs": 1796742193950,
+      "endedMs": 1796742751504,
+      "minutes": 9.3,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [23],
+      "reviews": 1,
+      "testCommands": {
+        "builder": [
+          {
+            "tests": "targeted",
+            "seconds": 99.789,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm exec oxfmt src/commands/runs.ts tests/runs.test.ts && pnpm test tests/runs.test.ts tests/cli.test.ts"
+          },
+          {
+            "tests": "selective",
+            "seconds": 220.505,
+            "session": "build-1.codex.jsonl",
+            "command": "pnpm check"
+          }
+        ],
+        "reviewer": []
+      },
+      "testSeconds": 320,
+      "fullRuns": 0,
+      "changedFiles": [
+        "README.md",
+        "src/commands.ts",
+        "src/commands/index.ts",
+        "src/commands/runs.ts",
+        "src/commands/usage.ts",
+        "tests/runs.test.ts"
+      ],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-03",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "codex",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796742226914,
+      "endedMs": 1796744054200,
+      "minutes": 30.5,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [],
+        "reviewer": []
+      },
+      "testSeconds": 0,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true
+    },
+    {
+      "issue": "EV-04",
+      "task": "C",
+      "builder": "claude",
+      "reviewer": "claude",
+      "host": "Home",
+      "end": "timed out",
+      "startedMs": 1796742269229,
+      "endedMs": 1796744100019,
+      "minutes": 30.5,
+      "builderTurns": 1,
+      "repairs": 0,
+      "checkSteps": [],
+      "reviews": 0,
+      "testCommands": {
+        "builder": [],
+        "reviewer": []
+      },
+      "testSeconds": 0,
+      "fullRuns": 0,
+      "changedFiles": [],
+      "noFullRun": true
+    }
+  ]
+}

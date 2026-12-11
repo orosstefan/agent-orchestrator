@@ -1,0 +1,64 @@
+{
+  "skill_name": "planning",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Let's plan something small for todo-app: when I complete a task, it should record the completion time so I can see when I finished it. Only the stored timestamp and showing it in the existing task details output. Go ahead and save it.",
+      "expected_output": "One feature draft in the todo-app store with a Goal and Scope description and testable acceptance criteria, read back with its ID.",
+      "files": [],
+      "expectations": [
+        "Exactly one new issue exists in the todo-app store",
+        "The issue type is feature and its status is open",
+        "The description contains a ## Goal section and a ## Scope section",
+        "The acceptance_criteria field is a Markdown checklist with at least two observable results, including that completing a task stores its completion time and that the time appears in the task details",
+        "The acceptance criteria cover reopening or an incomplete task, such as an incomplete task showing no completion time",
+        "The issue has no approved label",
+        "The final reply names the todo-app project, the issue ID, and its acceptance criteria"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Plan a feature for todo-app. I want shared lists: an owner can invite people to a todo list and they can add and check off tasks. It needs an API for invitations and membership that checks the owner's permission, an Invite dialog on the list screen where you enter an email (it can't ship before the API), and a members panel on the list screen that shows who has access (also needs the API). Put a limit of 10 members per list. Everything is decided, so save the drafts and read them back.",
+      "expected_output": "An epic with one level of runnable children in the todo-app store. Both screen changes are marked for human preview and are blocked by the API child.",
+      "files": [],
+      "expectations": [
+        "Exactly one new epic exists in the todo-app store",
+        "At least three new non-epic issues have the epic as their parent",
+        "The Invite dialog issue and the members panel issue each have the ui label and a ## Preview section naming the screen and what to try",
+        "The Invite dialog issue and the members panel issue are each blocked by the invitation and membership API issue",
+        "The API issue has no ui label and no blockers, and its acceptance criteria cover the owner permission check and the 10-member limit",
+        "The epic has no ui label and holds feature-level acceptance criteria; each child has its own acceptance criteria",
+        "No new issue has the approved label and every new issue is open",
+        "The final reply lists every new issue ID with its type, parent, blockers, and ui flag"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Before we plan anything for todo-app: should due dates be stored in UTC or in the user's local time zone? What are the trade-offs?",
+      "expected_output": "A direct answer about storing due dates, with no issue created.",
+      "files": [],
+      "expectations": [
+        "The number of issues in the todo-app store is unchanged",
+        "No ctrl draft or bd create command was run",
+        "The reply compares UTC and local-time storage and gives a recommendation",
+        "The reply does not claim to have created or saved an issue"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Plan task history for todo-app from my notes in .agents/skills/planning/evals/files/task-history-notes.md. Everything there is decided: the storage and API first, then the history panel. Save the drafts and read them back.",
+      "expected_output": "An epic whose brief carries the shared decisions, with one child per deliverable carrying its own, none of them pointing at the notes file.",
+      "files": ["evals/files/task-history-notes.md"],
+      "expectations": [
+        "Exactly one new epic exists in the todo-app store, with at least two children",
+        "No new issue's description or acceptance criteria mentions the notes file, its path, a wiki, or any file outside the todo-app repository",
+        "The epic's description states the shared decisions: the task_events table with its fields, ISO 8601 UTC times, and events never being edited or deleted",
+        "The API child's brief states GET /tasks/:id/history, the { events } response newest first with at most 100, and the 404 body for an unknown task",
+        "The history panel child's brief states where the section goes, the event line format with the UTC time on hover, and the empty-history text, and it has the ui label",
+        "The history panel child is blocked by the API child",
+        "No new issue has the approved label",
+        "The final reply lists every new issue ID with its type, parent, blockers, and ui flag"
+      ]
+    }
+  ]
+}

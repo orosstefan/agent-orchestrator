@@ -1,0 +1,63 @@
+#!/bin/bash
+# Fake interactive Claude Code and Codex for the runner's integration tests, run by or-agent in a
+# test "tab". The prompt in its arguments is its first turn; each later turn arrives on stdin the
+# way Herdr pastes it: bracketed paste, then Enter. Each turn runs the scenario script
+# .fake/<role>-<n>.sh (or .fake/<role>.sh) from the working directory, records the prompt and
+# arguments in /workspace/runs/fake-<role>-<n>.*, and calls the CLI's end-of-turn hook as the
+# real one does. A scenario that fails makes the CLI exit in the middle of its turn.
+agent="$(basename "$0")"
+role="$OR_ROLE"
+args="$*"
+prompt="${!#}"
+session="$agent-session-$role"
+
+turn() {
+  local counter="/workspace/runs/fake-$role-count" n record script output code
+  n=$(( $(cat "$counter" 2>/dev/null || echo 0) + 1 ))
+  echo "$n" > "$counter"
+  record="/workspace/runs/fake-$role-$n"
+  printf '%s' "$prompt" > "$record.prompt"
+  printf '%s\n' "$args" > "$record.args"
+  # Which credential this CLI got, without recording anything else from its environment.
+  {
+    [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] && echo "claude-token:$CLAUDE_CODE_OAUTH_TOKEN"
+    [ -n "${ANTHROPIC_API_KEY:-}" ] && echo "api-key:$ANTHROPIC_API_KEY"
+    [ "$agent" = codex ] && [ -f "$HOME/.codex/auth.json" ] && echo "codex-login:$(cat "$HOME/.codex/auth.json")"
+    # Anything that would let the agent reach GitHub: the token in its environment or on disk,
+    # a gh login, or a git credential helper.
+    [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}${OR_GITHUB_TOKEN:-}" ] && echo "github-token-in-env"
+    grep -rqs test-github-token "$HOME" /workspace/repo/.git 2>/dev/null && echo "github-token-on-disk"
+    [ -e "$HOME/.config/gh/hosts.yml" ] && echo "gh-login"
+    [ -n "$(git config --global --get-all credential.helper 2>/dev/null)" ] && echo "git-credential-helper"
+  } > "$record.credentials"
+  # The retry settings the runner gave the CLI.
+  printf '%s %s\n' "${CLAUDE_CODE_MAX_RETRIES:-}" "${API_TIMEOUT_MS:-}" > "$record.retries"
+  # The project's development key the sandbox has.
+  printf '%s\n' "${FIXTURE_KEY:-}" > "$record.project-key"
+  # A review's turn file names its verdict file.
+  local current
+  current="$(cat "/workspace/agents/$role/current" 2>/dev/null)"
+  export VERDICT="$(jq -r '.verdict // empty' "/workspace/runs/$current.turn" 2>/dev/null)"
+  script=".fake/$role-$n.sh"
+  [ -f "$script" ] || script=".fake/$role.sh"
+  if [ -f "$script" ]; then output="$(bash "$script" 2>&1)"; code=$?; else output="no scenario"; code=0; fi
+  echo "$output"
+  [ "$code" = 0 ] || exit "$code"
+  if [ "$agent" = claude ]; then
+    jq -cn --arg s "$session" --arg t "$output" '{session_id: $s, last_assistant_message: $t, hook_event_name: "Stop"}' \
+      | or-agent done
+  else
+    # Codex also notifies for its title-naming thread, without a turn.
+    or-agent done "$(jq -cn '{type: "agent-turn-complete", "thread-id": "title-thread", "last-assistant-message": "{\"title\":\"Fake\"}"}')"
+    or-agent done "$(jq -cn --arg s "$session" --arg t "$output" \
+      '{type: "agent-turn-complete", "thread-id": $s, "turn-id": "t", "last-assistant-message": $t}')"
+  fi
+}
+
+turn
+while IFS= read -r -d $'\r' typed; do
+  typed="${typed#*$'\e[200~'}"
+  prompt="${typed%$'\e[201~'*}"
+  args="(pasted)"
+  turn
+done

@@ -1,0 +1,52 @@
+diff --git a/src/api.ts b/src/api.ts
+index b7b4f98..b5363bb 100644
+--- a/src/api.ts
++++ b/src/api.ts
+@@ -1,4 +1,4 @@
+-import type { TaskStore } from "./tasks.ts";
++import { parseTitle, type TaskStore } from "./tasks.ts";
+ 
+ export interface Reply {
+   status: number;
+@@ -9,11 +9,12 @@ export interface Reply {
+ export const handleApi = (store: TaskStore, method: string, path: string, body: unknown): Reply => {
+   if (path === "/api/tasks" && method === "GET") return { status: 200, body: store.list() };
+   if (path === "/api/tasks" && method === "POST") {
+-    const title = (body as { title?: unknown } | null)?.title;
++    const title = parseTitle((body as { title?: unknown } | null)?.title);
++    if (title === undefined) return { status: 400, body: { error: "A task needs a title." } };
+     const task = store.add(title);
+     return task
+       ? { status: 201, body: task }
+-      : { status: 400, body: { error: "A task needs a title." } };
++      : { status: 409, body: { error: "A task with that title exists." } };
+   }
+   return { status: 404, body: { error: "Not found." } };
+ };
+diff --git a/src/tasks.ts b/src/tasks.ts
+index 21d5829..b01b8cc 100644
+--- a/src/tasks.ts
++++ b/src/tasks.ts
+@@ -19,6 +19,7 @@ export const createTaskStore = () => {
+     add(title: unknown): Task | undefined {
+       const parsed = parseTitle(title);
+       if (parsed === undefined) return undefined;
++      if (tasks.some((task) => task.title === parsed)) return undefined;
+       const task = { id: nextId++, title: parsed };
+       tasks.push(task);
+       return { ...task };
+diff --git a/test/api.test.ts b/test/api.test.ts
+index af8d24d..057c073 100644
+--- a/test/api.test.ts
++++ b/test/api.test.ts
+@@ -17,3 +17,10 @@ test("the API rejects an empty task and unknown routes", () => {
+   assert.equal(handleApi(store, "POST", "/api/tasks", { title: " " }).status, 400);
+   assert.equal(handleApi(store, "GET", "/api/nothing", null).status, 404);
+ });
++
++test("the API refuses a duplicate title", () => {
++  const store = createTaskStore();
++  assert.equal(handleApi(store, "POST", "/api/tasks", { title: "Milk" }).status, 201);
++  assert.equal(handleApi(store, "POST", "/api/tasks", { title: " Milk " }).status, 409);
++  assert.equal(handleApi(store, "POST", "/api/tasks", { title: "milk" }).status, 201);
++});
